@@ -118,12 +118,12 @@
                 const container = document.getElementById('programs-container');
                 container.innerHTML = programs.map(p => `
                 <div class="public-card overflow-hidden flex flex-col">
-                    <img src="${p.image || 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&q=80&w=800'}" alt="${p.name}" class="w-full h-48 object-cover"/>
+                    <img src="${p.image || 'about_students.png'}" onerror="this.src='about_students.png'" alt="${p.name}" class="w-full h-48 object-cover"/>
                     <div class="p-6 flex flex-col flex-1">
                         <h3 class="text-xl font-bold mb-2">${p.name}</h3>
                         <p class="text-on-surface-variant text-sm mb-4 flex-1">${p.description}</p>
                         <div class="flex items-center justify-between mt-auto pt-4 border-t border-outline-variant/20">
-                            <span class="text-xs font-bold text-primary px-3 py-1 bg-primary-light rounded-full">Duration: ${p.duration}</span>
+                            <span class="text-xs font-bold text-primary px-3 py-1 bg-primary-light rounded-full">Duration: ${p.duration || 'Academic Year'}</span>
                             <button onclick="window.location='student-admission.html'" class="text-sm font-bold text-primary hover:underline">Apply Now</button>
                         </div>
                     </div>

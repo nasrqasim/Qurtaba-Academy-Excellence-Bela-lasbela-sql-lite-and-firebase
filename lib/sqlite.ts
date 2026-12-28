@@ -689,6 +689,160 @@ function seedDefaultsIfEmpty(db: SqliteDB): void {
     });
     tx();
   }
+
+  // 4. Seed default Academic Programs only if empty
+  const progCount = (db.prepare('SELECT COUNT(*) as c FROM programs').get() as { c: number }).c;
+  if (progCount === 0) {
+    const defaultPrograms = [
+      {
+        name: 'Primary School (Playgroup – Grade 5)',
+        description: 'Strong academic foundations in English, Mathematics, Urdu, General Science, and Islamic moral character building in an engaging classroom environment.',
+        duration: '6 Years',
+        fee: 2500,
+        image: 'about_students.png',
+      },
+      {
+        name: 'Middle School (Grades 6 – 8)',
+        description: 'Concept-driven learning in Mathematics, General Science, Computer Literacy, English Communication, and analytical problem solving.',
+        duration: '3 Years',
+        fee: 3000,
+        image: 'campus_life.png',
+      },
+      {
+        name: 'Secondary / Matriculation (Grades 9 – 10)',
+        description: 'Focused Balochistan Board (BISE) preparation with weekly assessments, practical lab sessions, and individual academic mentoring.',
+        duration: '2 Years',
+        fee: 3500,
+        image: 'campus_admissions.png',
+      },
+      {
+        name: 'Science Stream (Physics, Chemistry & Biology)',
+        description: 'Hands-on laboratory curriculum preparing students for top medical colleges and engineering universities across Pakistan.',
+        duration: '2 Years',
+        fee: 4000,
+        image: 'hero.png',
+      },
+      {
+        name: 'Computer Science & Modern IT Track',
+        description: 'Practical training in programming fundamentals, office automation, digital literacy, web basics, and computational thinking.',
+        duration: '2 Years',
+        fee: 3800,
+        image: 'heroSection.png',
+      },
+      {
+        name: 'Character & Islamic Studies Program',
+        description: 'Integrated Nazra Quran, Tajweed, Seerah, and ethical leadership classes nurturing disciplined, respectful, and confident citizens.',
+        duration: 'Ongoing',
+        fee: 2500,
+        image: 'about_students.png',
+      },
+    ];
+    const insProg = db.prepare(
+      `INSERT INTO programs (id, name, description, duration, fee, image, status, show_on_public, created_at, updated_at, version, sync_status)
+       VALUES (?, ?, ?, ?, ?, ?, 'Active', 1, ?, ?, 1, 'pending')`
+    );
+    db.transaction(() => {
+      for (const p of defaultPrograms) {
+        insProg.run(generateId(), p.name, p.description, p.duration, p.fee, p.image, ts, ts);
+      }
+    })();
+  }
+
+  // 5. Seed default School Achievements only if empty
+  const achCount = (db.prepare('SELECT COUNT(*) as c FROM achievements').get() as { c: number }).c;
+  if (achCount === 0) {
+    const defaultAchievements = [
+      {
+        title: '1st Position in Lasbela District Board Examinations',
+        studentName: 'Ahmed Mengal (Class 10-A)',
+        category: 'Board Position',
+        date: '2026-08-14',
+        description: 'Secured 1st position across Lasbela District with 95% overall marks in BISE Matriculation Science examinations.',
+        image: 'about_students.png',
+      },
+      {
+        title: 'Inter-School Science & Robotics Trophy 2026',
+        studentName: 'Qurtaba Senior Science Team',
+        category: 'Science & Tech',
+        date: '2026-11-20',
+        description: 'Awarded 1st Prize at the Lasbela Regional STEM Fair for an automated solar smart-irrigation prototype.',
+        image: 'campus_life.png',
+      },
+      {
+        title: '100% Distinction Result in Annual Matriculation 2026',
+        studentName: 'Class 10 Science & CS Batch',
+        category: 'Academic',
+        date: '2026-07-30',
+        description: 'Every appearing candidate achieved A+ or A grade, maintaining Qurtaba Academy’s proud record of academic excellence.',
+        image: 'campus_admissions.png',
+      },
+      {
+        title: 'District Inter-School Cricket & Athletics Champions',
+        studentName: 'Qurtaba Green House Squad',
+        category: 'Sports',
+        date: '2026-10-12',
+        description: 'Won the Lasbela Inter-School Cricket Championship and 100m relay gold medals at Bela Sports Complex.',
+        image: 'hero.png',
+      },
+      {
+        title: 'Provincial Qirat, Naat & Speech Competition Winner',
+        studentName: 'Fatima Roonjha (Class 8-A)',
+        category: 'Cultural',
+        date: '2026-09-06',
+        description: 'Earned Gold Medal in English Declamation and Husn-e-Qirat at the Balochistan Youth Literary Festival.',
+        image: 'heroSection.png',
+      },
+    ];
+    const insAch = db.prepare(
+      `INSERT INTO achievements (id, title, student_name, category, date, description, image, show_on_public, created_at, updated_at, version, sync_status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, 1, 'pending')`
+    );
+    db.transaction(() => {
+      for (const a of defaultAchievements) {
+        insAch.run(generateId(), a.title, a.studentName, a.category, a.date, a.description, a.image, ts, ts);
+      }
+    })();
+  }
+
+  // 6. Seed default Campus Facilities only if empty
+  const facCount = (db.prepare('SELECT COUNT(*) as c FROM facilities').get() as { c: number }).c;
+  if (facCount === 0) {
+    const defaultFacilities = [
+      { title: 'Modern Science Laboratories', description: 'Fully equipped Physics, Chemistry, and Biology labs for practical board experiments.', image: 'campus_life.png' },
+      { title: 'Digital Computer & IT Lab', description: 'High-speed computer workstations for coding, digital literacy, and IT coursework.', image: 'heroSection.png' },
+      { title: 'Academic Library & Reading Room', description: 'Rich collection of textbooks, reference encyclopedias, and quiet study zones.', image: 'about_students.png' },
+      { title: 'Sports Ground & Assembly Courtyard', description: 'Spacious campus grounds for morning assemblies, cricket, football, and athletics.', image: 'campus_admissions.png' },
+    ];
+    const insFac = db.prepare(
+      `INSERT INTO facilities (id, title, description, image, created_at, updated_at, version, sync_status)
+       VALUES (?, ?, ?, ?, ?, ?, 1, 'pending')`
+    );
+    db.transaction(() => {
+      for (const f of defaultFacilities) {
+        insFac.run(generateId(), f.title, f.description, f.image, ts, ts);
+      }
+    })();
+  }
+
+  // 7. Seed default Student Activities only if empty
+  const actCount = (db.prepare('SELECT COUNT(*) as c FROM activities').get() as { c: number }).c;
+  if (actCount === 0) {
+    const defaultActivities = [
+      { title: 'Annual Science & Innovation Exhibition 2026', description: 'Students presented working models in solar energy, robotics, and environmental conservation.', category: 'Events', image: 'campus_life.png' },
+      { title: 'Inter-House Annual Sports Gala', description: 'Track races, cricket, tug-of-war, and house march-past fostering teamwork and sportsmanship.', category: 'Sports', image: 'hero.png' },
+      { title: 'Qurtaba House Quiz & Debate Championship', description: 'Four school houses competed in bilingual debates, general knowledge, and spelling bees.', category: 'School Houses', image: 'about_students.png' },
+      { title: 'Art, Calligraphy & Cultural Day', description: 'Celebrating Balochistan heritage, Islamic calligraphy, and student creative arts.', category: 'Extra Curricular Activities', image: 'campus_admissions.png' },
+    ];
+    const insAct = db.prepare(
+      `INSERT INTO activities (id, title, description, image, category, created_at, updated_at, version, sync_status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 1, 'pending')`
+    );
+    db.transaction(() => {
+      for (const a of defaultActivities) {
+        insAct.run(generateId(), a.title, a.description, a.image, a.category, ts, ts);
+      }
+    })();
+  }
 }
 
 export function getDb(): SqliteDB {
