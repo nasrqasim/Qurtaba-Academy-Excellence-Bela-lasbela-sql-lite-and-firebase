@@ -79,9 +79,9 @@
 
                             <!-- Teacher -->
                             <div class="space-y-2">
-                                <label class="text-sm font-bold text-on-surface">Class Teacher <span class="text-error">*</span></label>
-                                <select name="teacher" id="class-teacher" class="w-full px-4 py-2.5 rounded-xl border border-outline-variant/50 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" required>
-                                    <option value="" disabled selected>Select Teacher</option>
+                                <label class="text-sm font-bold text-on-surface">Class Teacher</label>
+                                <select name="teacher" id="class-teacher" class="w-full px-4 py-2.5 rounded-xl border border-outline-variant/50 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all">
+                                    <option value="To Be Assigned">To Be Assigned</option>
                                     <!-- Dynamic data -->
                                 </select>
                             </div>
@@ -149,7 +149,8 @@
                 const res = await fetch('/api/staff?department=Academic');
                 const staff = await res.json();
                 const select = document.getElementById('class-teacher');
-                staff.forEach(t => {
+                const list = Array.isArray(staff) ? staff : (staff.data || []);
+                list.forEach(t => {
                     const opt = document.createElement('option');
                     opt.value = t.fullName;
                     opt.textContent = t.fullName;
