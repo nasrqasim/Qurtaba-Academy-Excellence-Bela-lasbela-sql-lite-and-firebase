@@ -2,7 +2,7 @@
   "name": "Qurtaba Academy School of Excellence",
   "short_name": "Qurtaba ERP",
   "description": "Offline-first School Management System for Qurtaba Academy School of Excellence Bela",
-  "start_url": "/index.html",
+  "start_url": "/login.html",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",

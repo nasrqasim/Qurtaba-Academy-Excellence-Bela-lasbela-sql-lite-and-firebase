@@ -365,7 +365,11 @@ async function apiFetch(endpoint, options = {}) {
       <!-- Settings & Logout Divider -->
       ${settingsHtml}
       
-      <div class="px-3 pb-4 space-y-0.5 shrink-0 ${SETTINGS_ITEMS.length === 0 ? 'pt-3 mt-2 border-t' : ''}" style="${SETTINGS_ITEMS.length === 0 ? 'border-top:1px solid rgba(255,255,255,.10);' : ''}">
+      <div class="px-3 pb-4 space-y-1 shrink-0 ${SETTINGS_ITEMS.length === 0 ? 'pt-3 mt-2 border-t' : ''}" style="${SETTINGS_ITEMS.length === 0 ? 'border-top:1px solid rgba(255,255,255,.10);' : ''}">
+        <button id="qurtaba-sidebar-install-btn" type="button" onclick="window.QurtabaOffline && window.QurtabaOffline.promptInstall()" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200 font-body text-sm font-semibold text-white bg-white/15 hover:bg-white/25">
+          <span class="material-symbols-outlined text-[19px]">install_mobile</span>
+          <span>Install Portal App</span>
+        </button>
         <a href="#" onclick="doLogout(event)" class="logout-link flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200 font-body text-sm mb-3">
           <span class="material-symbols-outlined text-[19px]">logout</span>
           <span>Logout</span>
@@ -397,8 +401,9 @@ async function apiFetch(endpoint, options = {}) {
         <a id="qurtaba-net-badge" href="/sync-hub" title="Local SQLite & Cloud Sync Status" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-colors" style="background:rgba(16,185,129,.14);color:#047857;">
           <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span> Local Ready
         </a>
-        <button id="qurtaba-install-btn" class="hidden px-2.5 py-1 rounded-full bg-primary text-white text-xs font-semibold hover:opacity-90 transition-opacity" onclick="window.QurtabaOffline && window.QurtabaOffline.promptInstall()">
-          Install App
+        <button id="qurtaba-install-btn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-primary text-white text-xs font-semibold hover:opacity-90 transition-opacity shrink-0" onclick="window.QurtabaOffline && window.QurtabaOffline.promptInstall()">
+          <span class="material-symbols-outlined text-[15px]">install_mobile</span>
+          <span>Install App</span>
         </button>
         <button class="relative p-2 text-on-surface-variant hover:bg-surface-container-high rounded-full transition-colors" onclick="window.location='notifications.html'">
           <span class="material-symbols-outlined">notifications</span>

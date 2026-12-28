@@ -262,11 +262,73 @@
     }
   }
 
+  function isStandaloneMode() {
+    return (
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true
+    );
+  }
+
+  function showInstallModal() {
+    let modal = document.getElementById('qurtaba-install-guide-modal');
+    if (!modal) {
+      const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+      modal = document.createElement('div');
+      modal.id = 'qurtaba-install-guide-modal';
+      modal.style.cssText =
+        'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.65);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;';
+      modal.innerHTML = `
+        <div style="background:#fff;color:#0f172a;max-width:400px;width:100%;border-radius:20px;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,.3);font-family:Inter,system-ui,sans-serif;">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+            <img src="/logo.jpg" alt="Logo" style="width:48px;height:48px;border-radius:12px;object-fit:contain;border:1px solid #e2e8f0;padding:4px;" />
+            <div>
+              <h3 style="margin:0;font-size:16px;font-weight:800;">Install Qurtaba Portal App</h3>
+              <p style="margin:2px 0 0;font-size:12px;color:#64748b;">Opens directly into Login &amp; Dashboard</p>
+            </div>
+          </div>
+          ${
+            isIos
+              ? `<ol style="margin:0 0 18px;padding-left:18px;font-size:13px;line-height:1.65;color:#334155;">
+                   <li>Tap the <strong>Share</strong> icon (square with arrow) at the bottom of Safari.</li>
+                   <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+                   <li>Tap <strong>Add</strong> — the Qurtaba Portal app icon will appear on your home screen.</li>
+                 </ol>`
+              : `<ol style="margin:0 0 18px;padding-left:18px;font-size:13px;line-height:1.65;color:#334155;">
+                   <li>Tap your browser menu (<strong>⋮</strong> in Chrome on Android, or the install icon in the address bar on PC).</li>
+                   <li>Select <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
+                   <li>Confirm <strong>Install</strong> — the app opens directly into the School Portal &amp; Dashboard.</li>
+                 </ol>`
+          }
+          <button type="button" onclick="document.getElementById('qurtaba-install-guide-modal').remove()" style="width:100%;padding:11px;border:none;border-radius:12px;background:#3525cd;color:#fff;font-weight:700;font-size:13px;cursor:pointer;">
+            Got It
+          </button>
+        </div>`;
+      modal.addEventListener('click', (ev) => {
+        if (ev.target === modal) modal.remove();
+      });
+      document.body.appendChild(modal);
+    }
+  }
+
+  function syncInstallButtonsVisibility() {
+    const installed = isStandaloneMode();
+    ['qurtaba-install-btn', 'qurtaba-sidebar-install-btn', 'login-install-btn'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (installed) el.classList.add('hidden');
+      else el.classList.remove('hidden');
+    });
+  }
+
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredInstallPrompt = e;
-    const btn = document.getElementById('qurtaba-install-btn');
-    if (btn) btn.classList.remove('hidden');
+    syncInstallButtonsVisibility();
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    syncInstallButtonsVisibility();
   });
 
   window.addEventListener('online', () => {
@@ -283,20 +345,34 @@
     getPendingMutations: () => idbGetAll(QUEUE_STORE),
     syncNow: flushOfflineQueue,
     promptInstall: async () => {
-      if (!deferredInstallPrompt) return false;
-      deferredInstallPrompt.prompt();
-      const choice = await deferredInstallPrompt.userChoice;
-      deferredInstallPrompt = null;
-      return choice && choice.outcome === 'accepted';
+      if (isStandaloneMode()) return false;
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        syncInstallButtonsVisibility();
+        return choice && choice.outcome === 'accepted';
+      }
+      showInstallModal();
+      return false;
     },
-    canInstall: () => Boolean(deferredInstallPrompt),
+    canInstall: () => !isStandaloneMode(),
+    isInstalled: isStandaloneMode,
     updateStatusBanner,
   };
 
   setupPwa();
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => setTimeout(updateStatusBanner, 300));
+    document.addEventListener('DOMContentLoaded', () =>
+      setTimeout(() => {
+        updateStatusBanner();
+        syncInstallButtonsVisibility();
+      }, 300)
+    );
   } else {
-    setTimeout(updateStatusBanner, 300);
+    setTimeout(() => {
+      updateStatusBanner();
+      syncInstallButtonsVisibility();
+    }, 300);
   }
 })();

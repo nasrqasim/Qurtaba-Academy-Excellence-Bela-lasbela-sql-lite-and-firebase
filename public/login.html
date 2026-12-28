@@ -115,6 +115,10 @@ input.form-input.err{border-color:#ba1a1a;box-shadow:0 0 0 3px rgba(186,26,26,.1
         <span id="lbtxt">Sign In to Dashboard</span>
         <div class="spinner hidden" id="lspin"></div>
       </button>
+      <button type="button" id="login-install-btn" onclick="window.QurtabaOffline && window.QurtabaOffline.promptInstall()" class="w-full py-3 rounded-xl text-sm font-semibold border border-primary/25 text-primary bg-primary/5 hover:bg-primary/10 transition-all flex items-center justify-center gap-2">
+        <span class="material-symbols-outlined text-[19px]">install_mobile</span>
+        <span>Install School Portal App (Mobile / PC)</span>
+      </button>
     </form>
   </div>
 </div>
@@ -135,7 +139,22 @@ input.form-input.err{border-color:#ba1a1a;box-shadow:0 0 0 3px rgba(186,26,26,.1
   </div>
 </div>
 
+<script src="/offline-adapter.js"></script>
 <script>
+// When launched from installed PWA app, auto-open dashboard if already signed in
+(function autoRedirectIfLoggedIn() {
+  try {
+    const token = localStorage.getItem('qurtaba_token');
+    const user = localStorage.getItem('qurtaba_user') ? JSON.parse(localStorage.getItem('qurtaba_user')) : null;
+    if (token && user && user.role) {
+      if (user.role === 'Super Admin' || user.role === 'Admin') window.location.replace('dashboard.html');
+      else if (user.role === 'Student') window.location.replace('student-dashboard.html');
+      else if (user.role === 'Teacher') window.location.replace('teacher-dashboard.html');
+      else if (user.role === 'Staff') window.location.replace('staff-dashboard.html');
+    }
+  } catch {}
+})();
+
 function checkInputIcon(inputEl, iconId) {
     const icon = document.getElementById(iconId);
     if (inputEl.value.length > 0) {

@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'qurtaba-pwa-v2';
+const CACHE_VERSION = 'qurtaba-pwa-v3';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
