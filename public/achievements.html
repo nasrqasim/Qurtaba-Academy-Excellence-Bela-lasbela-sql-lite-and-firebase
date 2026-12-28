@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Achievements - Qurtaba Academy of Excellence Bela</title>
+    <link rel="manifest" href="/manifest.webmanifest"/>
+    <meta name="theme-color" content="#0b4f30"/>
+    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="public.css"/>
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#0b4f30",
+                        "primary-dark": "#073721",
+                        "primary-light": "#e6f4ea",
+                        "on-primary": "#ffffff",
+                        "surface": "#ffffff",
+                        "on-surface": "#1f2937",
+                        "surface-container": "#f3f4f6",
+                        "on-surface-variant": "#4b5563",
+                        "background": "#ffffff",
+                        "outline-variant": "#e5e7eb"
+                    },
+                    fontFamily: {
+                        headline: ["Cinzel", "serif"],
+                        body: ["Inter", "sans-serif"]
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-background text-on-surface antialiased public-site">
+    <!-- Navbar -->
+    <nav class="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-4 sm:px-8 py-4 bg-white/95 backdrop-blur-md border-b border-outline-variant/30 shadow-sm transition-all duration-300">
+        <a href="index.html" class="flex items-center gap-3 hover:opacity-90 transition-opacity">
+            <img src="logo.jpg" alt="Logo" width="40" height="40" class="w-10 h-10 object-contain shrink-0 rounded-lg"/>
+            <div class="flex flex-col text-left leading-tight">
+                <span class="school-name-line1 text-xs font-black tracking-tight text-primary">Qurtaba Academy of</span>
+                <span class="school-name-line2 text-xs font-black tracking-tight text-primary">Excellence Bela</span>
+            </div>
+        </a>
+        <div class="hidden md:flex items-center gap-6 lg:gap-7 ml-10 mr-auto">
+            <a class="text-on-surface-variant hover:text-primary transition-colors pb-1 text-sm font-medium" href="index.html">Home</a>
+            <a class="text-on-surface-variant hover:text-primary transition-colors pb-1 text-sm font-medium" href="about.html">About</a>
+            <a class="text-on-surface-variant hover:text-primary transition-colors pb-1 text-sm font-medium" href="programs.html">Programs</a>
+            <a class="text-on-surface-variant hover:text-primary transition-colors pb-1 text-sm font-medium" href="activities.html">Activities</a>
+            <a class="text-primary font-bold border-b-2 border-primary pb-1 transition-all text-sm" href="achievements.html">Achievements</a>
+            <a class="text-on-surface-variant hover:text-primary transition-colors pb-1 text-sm font-medium" href="gallery.html">Gallery</a>
+            <a class="text-on-surface-variant hover:text-primary transition-colors pb-1 text-sm font-medium" href="verification.html">Verification</a>
+            <a class="text-on-surface-variant hover:text-primary transition-colors pb-1 text-sm font-medium" href="contact.html">Contact</a>
+        </div>
+        <div class="flex items-center gap-3">
+            <a href="student-admission.html" class="hidden sm:inline-block px-5 py-2.5 rounded-xl bg-primary-light text-primary font-bold hover:bg-primary/20 transition-all text-center text-sm">Apply Now</a>
+            <button onclick="window.location='login.html'" class="px-5 py-2.5 rounded-xl bg-primary text-on-primary font-bold hover:shadow-lg transition-all text-center text-sm">Dashboard</button>
+            <button id="mobile-pub-btn" onclick="document.getElementById('mobile-pub-menu').classList.toggle('hidden')" class="md:hidden p-2 rounded-lg text-on-surface hover:bg-surface-container">
+                <span class="material-symbols-outlined">menu</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Mobile Menu -->
+    <div id="mobile-pub-menu" class="hidden fixed top-[72px] left-0 w-full bg-white border-b border-outline-variant shadow-xl z-40 px-6 py-4 flex flex-col gap-3 md:hidden">
+        <a href="index.html" class="text-sm font-medium text-on-surface-variant py-1">Home</a>
+        <a href="about.html" class="text-sm font-medium text-on-surface-variant py-1">About</a>
+        <a href="programs.html" class="text-sm font-medium text-on-surface-variant py-1">Programs</a>
+        <a href="activities.html" class="text-sm font-medium text-on-surface-variant py-1">Activities</a>
+        <a href="achievements.html" class="text-sm font-bold text-primary py-1">Achievements</a>
+        <a href="gallery.html" class="text-sm font-medium text-on-surface-variant py-1">Gallery</a>
+        <a href="verification.html" class="text-sm font-medium text-on-surface-variant py-1">Verification</a>
+        <a href="contact.html" class="text-sm font-medium text-on-surface-variant py-1">Contact</a>
+        <a href="student-admission.html" class="mt-2 px-4 py-2 rounded-xl bg-primary-light text-primary font-bold text-center text-sm">Apply Now</a>
+    </div>
+
+    <!-- Hero -->
+    <header class="pt-32 pb-16 bg-gradient-to-br from-[#073721] via-[#0b4f30] to-[#0f6b41] text-white text-center px-6">
+        <div class="max-w-4xl mx-auto space-y-4">
+            <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white/15 border border-white/25 text-xs font-bold uppercase tracking-widest">
+                <span class="material-symbols-outlined text-[16px]">emoji_events</span>
+                Pride of Qurtaba
+            </span>
+            <h1 class="text-3xl sm:text-5xl font-headline font-bold tracking-tight">Our Achievements &amp; Honors</h1>
+            <p class="text-sm sm:text-base text-emerald-100 max-w-2xl mx-auto">
+                Celebrating academic toppers, board position holders, sports champions, and outstanding milestones of Qurtaba Academy School of Excellence Bela.
+            </p>
+        </div>
+    </header>
+
+    <!-- Category Filters & Grid -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8 min-h-[55vh]">
+        <div id="cat-filters" class="flex flex-wrap items-center justify-center gap-2">
+            <button data-cat="All" class="cat-btn px-4 py-2 rounded-full text-xs font-bold bg-primary text-white shadow-sm transition-all">All Achievements</button>
+            <button data-cat="Academic" class="cat-btn px-4 py-2 rounded-full text-xs font-bold bg-surface-container text-on-surface-variant hover:bg-primary-light hover:text-primary transition-all">Academic</button>
+            <button data-cat="Board Position" class="cat-btn px-4 py-2 rounded-full text-xs font-bold bg-surface-container text-on-surface-variant hover:bg-primary-light hover:text-primary transition-all">Board Position</button>
+            <button data-cat="Sports" class="cat-btn px-4 py-2 rounded-full text-xs font-bold bg-surface-container text-on-surface-variant hover:bg-primary-light hover:text-primary transition-all">Sports</button>
+            <button data-cat="Science & Tech" class="cat-btn px-4 py-2 rounded-full text-xs font-bold bg-surface-container text-on-surface-variant hover:bg-primary-light hover:text-primary transition-all">Science &amp; Tech</button>
+            <button data-cat="Cultural" class="cat-btn px-4 py-2 rounded-full text-xs font-bold bg-surface-container text-on-surface-variant hover:bg-primary-light hover:text-primary transition-all">Cultural</button>
+            <button data-cat="Other" class="cat-btn px-4 py-2 rounded-full text-xs font-bold bg-surface-container text-on-surface-variant hover:bg-primary-light hover:text-primary transition-all">Other</button>
+        </div>
+
+        <div id="achievements-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+            <div class="col-span-full text-center py-16 text-on-surface-variant">Loading achievements...</div>
+        </div>
+    </main>
+
+    <footer></footer>
+
+    <script src="shared.js?v=2.3"></script>
+    <script src="public.js?v=2.3"></script>
+    <script>
+        let allAchievements = [];
+        let activeCategory = 'All';
+
+        function renderAchievements() {
+            const grid = document.getElementById('achievements-grid');
+            const list = activeCategory === 'All'
+                ? allAchievements
+                : allAchievements.filter(a => (a.category || '').toLowerCase() === activeCategory.toLowerCase());
+
+            if (!list.length) {
+                grid.innerHTML = `
+                    <div class="col-span-full text-center py-16 bg-surface-container/50 rounded-2xl border border-outline-variant/60 px-6">
+                        <span class="material-symbols-outlined text-5xl text-primary/40">emoji_events</span>
+                        <h3 class="text-lg font-bold text-on-surface mt-3">No Achievements Found</h3>
+                        <p class="text-sm text-on-surface-variant mt-1">New school achievements added from the Admin Dashboard will appear here automatically.</p>
+                    </div>`;
+                return;
+            }
+
+            grid.innerHTML = list.map(a => {
+                const imgSrc = a.image ? (window.resolveImageUrl ? window.resolveImageUrl(a.image) : a.image) : 'campus_life.png';
+                const dateLabel = a.date ? new Date(a.date).toLocaleDateString('en-PK', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+                return `
+                    <article class="group bg-white rounded-2xl border border-outline-variant/70 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col">
+                        <div class="relative h-56 overflow-hidden bg-emerald-950/10">
+                            <img src="${imgSrc}" alt="${a.title}" onerror="this.src='campus_life.png'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"/>
+                            <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-primary text-white text-[11px] font-bold shadow">
+                                ${a.category || 'Academic'}
+                            </span>
+                            ${dateLabel ? `<span class="absolute bottom-3 right-3 px-2.5 py-1 rounded-lg bg-black/65 text-white text-[11px] font-medium backdrop-blur-xs">${dateLabel}</span>` : ''}
+                        </div>
+                        <div class="p-6 flex-1 flex flex-col">
+                            <h3 class="text-lg font-bold text-on-surface leading-snug group-hover:text-primary transition-colors">${a.title}</h3>
+                            ${a.studentName ? `<p class="text-xs font-bold text-primary mt-1.5 flex items-center gap-1"><span class="material-symbols-outlined text-[15px]">workspace_premium</span>${a.studentName}</p>` : ''}
+                            <p class="text-sm text-on-surface-variant mt-3 leading-relaxed flex-1">${a.description || ''}</p>
+                        </div>
+                    </article>`;
+            }).join('');
+        }
+
+        async function loadAchievements() {
+            try {
+                const res = await fetch('/api/achievements?public=true');
+                const data = await res.json();
+                allAchievements = Array.isArray(data) ? data : [];
+                renderAchievements();
+            } catch (e) {
+                console.error('Failed to load achievements:', e);
+                document.getElementById('achievements-grid').innerHTML =
+                    '<div class="col-span-full text-center py-12 text-rose-600 font-medium">Unable to load achievements right now.</div>';
+            }
+        }
+
+        document.getElementById('cat-filters').addEventListener('click', (e) => {
+            const btn = e.target.closest('.cat-btn');
+            if (!btn) return;
+            activeCategory = btn.getAttribute('data-cat') || 'All';
+            document.querySelectorAll('.cat-btn').forEach(b => {
+                const active = b === btn;
+                b.className = active
+                    ? 'cat-btn px-4 py-2 rounded-full text-xs font-bold bg-primary text-white shadow-sm transition-all'
+                    : 'cat-btn px-4 py-2 rounded-full text-xs font-bold bg-surface-container text-on-surface-variant hover:bg-primary-light hover:text-primary transition-all';
+            });
+            renderAchievements();
+        });
+
+        window.onPageLoad(loadAchievements);
+    </script>
+</body>
+</html>

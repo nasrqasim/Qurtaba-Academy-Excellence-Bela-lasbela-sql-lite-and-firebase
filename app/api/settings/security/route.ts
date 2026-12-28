@@ -1,55 +1,64 @@
 import { NextResponse } from 'next/server';
-import connectDB from '@/lib/db';
-import User from '@/models/User';
-import Student from '@/models/Student';
-import Staff from '@/models/Staff';
 import bcrypt from 'bcryptjs';
-import { verifyToken } from '@/lib/auth';
+import { getDb, nowIso, writeAuditLog } from '@/lib/sqlite';
+import { requireAuth, getRequestIp } from '@/lib/auth-guard';
+
+export const runtime = 'nodejs';
 
 export async function PUT(request: Request) {
   try {
-    await connectDB();
-    const authHeader = request.headers.get('Authorization');
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
-    }
+    const auth = requireAuth(request);
+    if (auth.error) return auth.error;
 
-    const token = authHeader.split(' ')[1];
-    const decoded = verifyToken(token) as any;
-    if (!decoded || !decoded.id || !decoded.role) {
-      return NextResponse.json({ message: 'Invalid session token' }, { status: 401 });
-    }
-
+    const db = getDb();
     const { currentPassword, newPassword } = await request.json();
     if (!currentPassword || !newPassword) {
       return NextResponse.json({ message: 'Current password and new password are required' }, { status: 400 });
     }
-
-    let account: any = null;
-    if (decoded.role === 'Super Admin' || decoded.role === 'Admin') {
-      account = await User.findById(decoded.id);
-    } else if (decoded.role === 'Student') {
-      account = await Student.findById(decoded.id);
-    } else if (decoded.role === 'Teacher' || decoded.role === 'Staff') {
-      account = await Staff.findById(decoded.id);
+    if (String(newPassword).length < 6) {
+      return NextResponse.json({ message: 'New password must be at least 6 characters' }, { status: 400 });
     }
 
-    if (!account) {
+    let table = 'users';
+    if (auth.user.role === 'Student') table = 'students';
+    else if (auth.user.role === 'Teacher' || auth.user.role === 'Staff') table = 'staff';
+
+    const account = db.prepare(`SELECT id, password FROM ${table} WHERE id = ? AND deleted_at IS NULL`).get(auth.user.id) as
+      | { id: string; password: string | null }
+      | undefined;
+
+    if (!account || !account.password) {
       return NextResponse.json({ message: 'Account not found' }, { status: 404 });
     }
 
-    // Compare password
-    const isMatch = await bcrypt.compare(currentPassword, account.password);
+    const isMatch = await bcrypt.compare(String(currentPassword), account.password);
     if (!isMatch) {
       return NextResponse.json({ message: 'Current password is incorrect' }, { status: 401 });
     }
 
-    // Update password
-    account.password = await bcrypt.hash(newPassword, 10);
-    await account.save();
+    // Single bcrypt hash (fixes the original Mongoose pre-save double-hashing bug)
+    const hashed = await bcrypt.hash(String(newPassword), 10);
+    db.prepare(`UPDATE ${table} SET password = ?, updated_at = ?, version = version + 1, sync_status = 'pending' WHERE id = ?`).run(
+      hashed,
+      nowIso(),
+      auth.user.id
+    );
+
+    writeAuditLog({
+      actorId: auth.user.id,
+      actorRole: auth.user.role,
+      actorName: auth.user.name,
+      action: 'CHANGE_PASSWORD',
+      entityType: table,
+      entityId: auth.user.id,
+      ipAddress: getRequestIp(request),
+    });
 
     return NextResponse.json({ message: 'Password updated successfully' }, { status: 200 });
-  } catch (error: any) {
-    return NextResponse.json({ message: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json(
+      { message: error instanceof Error ? error.message : 'Failed to update password' },
+      { status: 500 }
+    );
   }
 }

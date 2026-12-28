@@ -3,28 +3,31 @@
 <head>
     <meta charset="utf-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-    <title>Performance Tracking - Qurtaba School of Excellence Bela</title>
+    <title>School Growth - Qurtaba School of Excellence Bela</title>
     <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet"/>
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
         tailwind.config = {
             darkMode: "class",
             theme: {
                 extend: {
                     colors: {
-                        "primary": "#3525cd",
+                        "primary": "#0b4f30",
+                        "primary-dark": "#073721",
+                        "primary-light": "#e6f4ea",
                         "on-primary": "#ffffff",
-                        "surface": "#fcf8ff",
-                        "surface-container": "#f0ecf9",
+                        "surface": "#ffffff",
+                        "surface-container": "#f3f4f6",
                         "surface-container-low": "#f5f2ff",
                         "surface-container-lowest": "#ffffff",
                         "surface-container-high": "#eae6f4",
-                        "on-surface": "#1b1b24",
-                        "on-surface-variant": "#464555",
-                        "background": "#fcf8ff",
+                        "on-surface": "#1f2937",
+                        "on-surface-variant": "#4b5563",
+                        "background": "#ffffff",
                         "outline": "#777587",
-                        "outline-variant": "#c7c4d8",
+                        "outline-variant": "#e5e7eb",
                         "error": "#ba1a1a"
                     },
                     fontFamily: { headline: ["Inter"], body: ["Inter"] }
@@ -33,122 +36,929 @@
         }
     </script>
     <link rel="stylesheet" href="shared.css"/>
+    <style>
+        /* ── Section Title Style ── */
+        .section-title {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #464555;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            margin-bottom: 0.25rem;
+        }
+        .section-subtitle {
+            font-size: 0.72rem;
+            color: #777587;
+        }
+
+        /* ── Stat Pill ── */
+        .stat-pill {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: #f5f2ff;
+            border-radius: 0.75rem;
+            padding: 0.75rem 1rem;
+            min-width: 80px;
+            text-align: center;
+        }
+        .stat-pill .val {
+            font-size: 1.6rem;
+            font-weight: 900;
+            color: #1b1b24;
+            line-height: 1.1;
+        }
+        .stat-pill .lbl {
+            font-size: 0.65rem;
+            color: #464555;
+            font-weight: 600;
+            margin-top: 0.2rem;
+        }
+
+        /* ── Risk Pill ── */
+        .risk-high   { background: #ffdad6; color: #ba1a1a; }
+        .risk-medium { background: #fff3cd; color: #856404; }
+        .risk-low    { background: #d1fae5; color: #065f46; }
+
+        /* ── Timeline dot ── */
+        .timeline-dot {
+            width: 28px; height: 28px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.75rem; font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        /* ── Mini chart canvas ── */
+        .mini-chart-wrap { position: relative; height: 80px; }
+
+        /* ── Table row hover ── */
+        .growth-table tbody tr:hover { background: rgba(240,236,249,0.5); }
+        .growth-table th {
+            font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.05em; color: #464555;
+            background: #f5f2ff; padding: 0.7rem 0.9rem;
+            border-bottom: 1px solid rgba(199,196,216,0.3);
+        }
+        .growth-table td {
+            padding: 0.7rem 0.9rem;
+            font-size: 0.8rem; color: #1b1b24;
+            border-bottom: 1px solid rgba(199,196,216,0.1);
+        }
+
+        /* ── Insight badge ── */
+        .insight-badge {
+            font-size: 0.68rem; font-weight: 600;
+            padding: 0.2rem 0.5rem;
+            border-radius: 999px;
+        }
+
+        /* ── Win item ── */
+        .win-item {
+            background: #dcfce7;
+            border-radius: 0.5rem;
+            padding: 0.55rem 0.75rem;
+            font-size: 0.78rem;
+            color: #065f46;
+            font-weight: 500;
+        }
+
+        /* ── Action item ── */
+        .action-item {
+            background: #f5f2ff;
+            border-radius: 0.5rem;
+            padding: 0.55rem 0.75rem;
+            font-size: 0.78rem;
+            color: #3525cd;
+            font-weight: 500;
+        }
+
+        /* ── Risk alert item ── */
+        .risk-alert-item {
+            background: #ffdad6;
+            border-radius: 0.5rem;
+            padding: 0.55rem 0.75rem;
+            font-size: 0.78rem;
+            color: #ba1a1a;
+            font-weight: 500;
+        }
+
+        /* ── Suggestion item ── */
+        .suggestion-item {
+            background: #e0f2fe;
+            border-radius: 0.5rem;
+            padding: 0.55rem 0.75rem;
+            font-size: 0.78rem;
+            color: #0369a1;
+            font-weight: 500;
+        }
+
+        /* ── Forecast card ── */
+        .forecast-card {
+            border-radius: 0.75rem;
+            padding: 0.85rem 1rem;
+            text-align: center;
+        }
+        .forecast-card .fc-label {
+            font-size: 0.65rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .forecast-card .fc-val {
+            font-size: 1.3rem; font-weight: 900; margin-top: 0.25rem;
+        }
+        .forecast-card .fc-note {
+            font-size: 0.65rem; margin-top: 0.2rem;
+        }
+
+        /* ── Operational Health items ── */
+        .op-item {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid rgba(199,196,216,0.15);
+            font-size: 0.78rem;
+        }
+        .op-item:last-child { border-bottom: none; }
+        .op-count {
+            width: 28px; height: 28px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 0.8rem;
+        }
+
+        /* ── Growth Snapshot item ── */
+        .snapshot-row {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid rgba(199,196,216,0.15);
+            font-size: 0.8rem;
+        }
+        .snapshot-row:last-child { border-bottom: none; }
+        .snapshot-val { font-weight: 700; color: #1b1b24; }
+
+        /* ── Tab buttons ── */
+        .tab-btn {
+            padding: 0.35rem 0.8rem;
+            border-radius: 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+            border: 1px solid transparent;
+        }
+        .tab-btn.active { background: #3525cd; color: #fff; }
+        .tab-btn:not(.active) { color: #464555; border-color: rgba(199,196,216,0.4); }
+        .tab-btn:not(.active):hover { background: #f5f2ff; }
+
+        /* dark mode helpers */
+        .dark .stat-pill { background: #211f2e; }
+        .dark .stat-pill .val { color: #e4e1ee; }
+        .dark .stat-pill .lbl { color: #cac7d8; }
+        .dark .growth-table th { background: #211f2e; color: #cac7d8; }
+        .dark .growth-table td { color: #e4e1ee; }
+        .dark .forecast-card { color: #e4e1ee; }
+        .dark .snapshot-val { color: #e4e1ee; }
+        .dark .op-item { color: #e4e1ee; }
+        .dark .snapshot-row { color: #e4e1ee; }
+        .dark .section-title { color: #cac7d8; }
+        .dark .section-subtitle { color: #777587; }
+        .dark .action-item { background: #211f2e; color: #818cf8; }
+        .dark .win-item { background: #064e3b; color: #a7f3d0; }
+        .dark .risk-alert-item { background: #3b0000; color: #fca5a5; }
+        .dark .suggestion-item { background: #0c2a4a; color: #7dd3fc; }
+    </style>
 </head>
 <body class="bg-background font-body flex min-h-screen">
     <div id="sidebar-overlay"></div>
     <aside id="sidebar" class="w-[280px] bg-surface-container-lowest border-r border-outline-variant/20 flex flex-col h-screen sticky top-0 shrink-0 hidden md:flex z-40 overflow-y-auto"></aside>
 
     <div class="flex-1 flex flex-col min-w-0">
-        <header id="topbar" data-title="Performance Analytics" class="h-16 bg-surface border-b border-outline-variant/20 shadow-sm flex items-center justify-between px-6 sticky top-0 z-30 shrink-0"></header>
-        
-        <main class="flex-1 p-6 lg:p-8 overflow-y-auto bg-background">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+        <header id="topbar" data-title="School Growth" class="h-16 bg-surface border-b border-outline-variant/20 shadow-sm flex items-center justify-between px-6 sticky top-0 z-30 shrink-0"></header>
+
+        <main class="flex-1 p-5 lg:p-7 overflow-y-auto bg-background">
+
+            <!-- ── Page Header ── -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
                 <div>
-                    <h2 class="text-2xl font-headline font-bold text-on-surface">Institutional Performance</h2>
-                    <p class="text-on-surface-variant mt-1 text-sm">Analyze academic trends and institutional growth metrics.</p>
+                    <h2 class="text-xl font-headline font-bold text-on-surface">School Growth</h2>
+                    <p class="text-on-surface-variant mt-0.5 text-xs">Analyze school health, trends, risks, and growth opportunities</p>
                 </div>
-                <div class="flex gap-3">
-                    <button class="btn-secondary">
-                        <span class="material-symbols-outlined text-[18px]">query_stats</span>
-                        Compare Years
+                <div class="flex gap-2 flex-wrap">
+                    <button class="btn-secondary text-xs py-2 px-3" onclick="fillDummyData()">
+                        <span class="material-symbols-outlined text-[16px]">add_circle</span>
+                        Fill Dummy Data
                     </button>
-                    <button class="btn-primary">
-                        <span class="material-symbols-outlined text-[18px]">insights</span>
-                        Generate Insight
+                    <button class="btn-secondary text-xs py-2 px-3">
+                        <span class="material-symbols-outlined text-[16px]">help_outline</span>
+                        User Guide
                     </button>
+                    <div class="text-xs text-on-surface-variant flex items-center gap-1 bg-surface-container px-3 py-2 rounded-lg">
+                        <span class="material-symbols-outlined text-[15px]">person</span>
+                        <span class="font-medium">Admin User</span>
+                    </div>
                 </div>
             </div>
 
-            <!-- Global Analytics -->
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <!-- ── ROW 1: Admission Readiness + Fee Recovery Board ── -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
+
+                <!-- Admission Readiness -->
                 <div class="card p-5">
-                    <p class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mb-1">Pass Percentage</p>
-                    <p class="text-3xl font-black text-on-surface">88.4%</p>
-                    <p class="text-xs text-emerald-600 font-bold mt-2">↑ 4.2% from last term</p>
+                    <div class="mb-3">
+                        <p class="section-title">Admission Readiness</p>
+                        <p class="section-subtitle">Current capacity, available seats, our admission planning snapshot.</p>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+                        <div class="stat-pill">
+                            <span class="val" id="sg-student-capacity">5</span>
+                            <span class="lbl">Student Capacity</span>
+                        </div>
+                        <div class="stat-pill">
+                            <span class="val" id="sg-current-students">5</span>
+                            <span class="lbl">Current Students</span>
+                        </div>
+                        <div class="stat-pill" style="background:#ffdad6;">
+                            <span class="val" id="sg-available-seats" style="color:#ba1a1a;">0</span>
+                            <span class="lbl" style="color:#ba1a1a;">Available Seats</span>
+                        </div>
+                        <div class="stat-pill" style="background:#dcfce7;">
+                            <span class="val" id="sg-classes" style="color:#065f46;">3/2</span>
+                            <span class="lbl" style="color:#065f46;">Classes / Sections</span>
+                        </div>
+                    </div>
+                    <div class="text-xs text-on-surface-variant flex items-center gap-1 mt-2">
+                        <span class="material-symbols-outlined text-[14px] text-emerald-500">star</span>
+                        Strongest class by size: <strong class="text-on-surface ml-1">Grade 5</strong>
+                    </div>
                 </div>
-                <div class="card p-5">
-                    <p class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mb-1">Student Retention</p>
-                    <p class="text-3xl font-black text-on-surface">96.2%</p>
-                    <p class="text-xs text-emerald-600 font-bold mt-2">↑ 1.5% improvement</p>
-                </div>
-                <div class="card p-5">
-                    <p class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mb-1">Teacher Attendance</p>
-                    <p class="text-3xl font-black text-on-surface">98.1%</p>
-                    <p class="text-xs text-on-surface-variant mt-2">Consistent performance</p>
-                </div>
-                <div class="card p-5">
-                    <p class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mb-1">Resource Utilization</p>
-                    <p class="text-3xl font-black text-on-surface">74%</p>
-                    <p class="text-xs text-rose-600 font-bold mt-2">↓ 5% lab maintenance</p>
+
+                <!-- Fee Recovery Board -->
+                <div class="card overflow-hidden">
+                    <div class="px-5 pt-4 pb-2">
+                        <p class="section-title">Fee Recovery Board</p>
+                        <p class="section-subtitle">Top pending students/families jin par quick follow-up school cash flow improve kar sakta hai.</p>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="growth-table w-full">
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Class</th>
+                                    <th>Expected</th>
+                                    <th>Paid</th>
+                                    <th>PE</th>
+                                </tr>
+                            </thead>
+                            <tbody id="fee-recovery-tbody">
+                                <tr>
+                                    <td class="font-medium">Fatima Noor</td>
+                                    <td class="text-on-surface-variant">Grade 8</td>
+                                    <td>Rs. 9,000</td>
+                                    <td class="text-rose-600 font-bold">Rs. 0</td>
+                                    <td><span class="insight-badge risk-high">0%</span></td>
+                                </tr>
+                                <tr>
+                                    <td class="font-medium">Ayesha Raza</td>
+                                    <td class="text-on-surface-variant">Grade 5</td>
+                                    <td>Rs. 7,500</td>
+                                    <td class="text-rose-600 font-bold">Rs. 0</td>
+                                    <td><span class="insight-badge risk-high">0%</span></td>
+                                </tr>
+                                <tr>
+                                    <td class="font-medium">Bilal Ahmed</td>
+                                    <td class="text-on-surface-variant">Grade 8</td>
+                                    <td>Rs. 6,000</td>
+                                    <td class="text-rose-600 font-bold">Rs. 0</td>
+                                    <td><span class="insight-badge risk-high">0%</span></td>
+                                </tr>
+                                <tr>
+                                    <td class="font-medium">Hamza Khan</td>
+                                    <td class="text-on-surface-variant">Grade 5</td>
+                                    <td>Rs. 5,500</td>
+                                    <td class="text-rose-600 font-bold">Rs. 0</td>
+                                    <td><span class="insight-badge risk-high">0%</span></td>
+                                </tr>
+                                <tr>
+                                    <td class="font-medium">Ali Raza</td>
+                                    <td class="text-on-surface-variant">Grade 1</td>
+                                    <td>Rs. 4,850</td>
+                                    <td class="text-emerald-600 font-bold">Rs. 100</td>
+                                    <td><span class="insight-badge risk-medium">2%</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <!-- Academic Trends -->
-                <div class="card lg:col-span-2 p-6">
-                    <h3 class="font-bold text-on-surface mb-6">Subject-wise Academic Performance</h3>
-                    <div class="space-y-6">
-                        <div class="flex items-center gap-4">
-                            <span class="w-24 text-xs font-bold text-on-surface-variant">Mathematics</span>
-                            <div class="flex-1 h-3 bg-surface-container rounded-full overflow-hidden">
-                                <div class="h-full bg-primary" style="width: 72%"></div>
+            <!-- ── ROW 2: Student Risk Watchlist + 30-Day Growth Roadmap ── -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
+
+                <!-- Student Risk Watchlist -->
+                <div class="card p-5">
+                    <div class="mb-3">
+                        <p class="section-title">Student Risk Watchlist</p>
+                        <p class="section-subtitle">Attendance, result aur fee risk ko combine karke high-priority students ki list.</p>
+                    </div>
+                    <div class="space-y-2" id="risk-watchlist">
+                        <div class="flex items-center justify-between p-3 rounded-xl bg-rose-50 border border-rose-100">
+                            <div>
+                                <p class="text-sm font-bold text-on-surface">Ayesha Raza <span class="text-on-surface-variant font-normal">(Grade 5)</span></p>
+                                <p class="text-xs text-on-surface-variant mt-0.5">Low attendance 0% | Pending dues Rs. 1,500</p>
                             </div>
-                            <span class="w-12 text-right text-sm font-black">72%</span>
+                            <span class="insight-badge risk-high text-xs px-2 py-1">Risk 5/8</span>
                         </div>
-                        <div class="flex items-center gap-4">
-                            <span class="w-24 text-xs font-bold text-on-surface-variant">Physics</span>
-                            <div class="flex-1 h-3 bg-surface-container rounded-full overflow-hidden">
-                                <div class="h-full bg-blue-500" style="width: 85%"></div>
+                        <div class="flex items-center justify-between p-3 rounded-xl bg-amber-50 border border-amber-100">
+                            <div>
+                                <p class="text-sm font-bold text-on-surface">Fatima Noor</p>
+                                <p class="text-xs text-on-surface-variant mt-0.5">Pending dues Rs. 9,000</p>
                             </div>
-                            <span class="w-12 text-right text-sm font-black">85%</span>
+                            <span class="insight-badge risk-medium text-xs px-2 py-1">Risk 2/8</span>
                         </div>
-                        <div class="flex items-center gap-4">
-                            <span class="w-24 text-xs font-bold text-on-surface-variant">English</span>
-                            <div class="flex-1 h-3 bg-surface-container rounded-full overflow-hidden">
-                                <div class="h-full bg-purple-500" style="width: 91%"></div>
+                        <div class="flex items-center justify-between p-3 rounded-xl bg-amber-50 border border-amber-100">
+                            <div>
+                                <p class="text-sm font-bold text-on-surface">Bilal Ahmed <span class="text-on-surface-variant font-normal">(Grade 8)</span></p>
+                                <p class="text-xs text-on-surface-variant mt-0.5">Low attendance 0% | Pending dues Rs. 6,000</p>
                             </div>
-                            <span class="w-12 text-right text-sm font-black">91%</span>
-                        </div>
-                        <div class="flex items-center gap-4">
-                            <span class="w-24 text-xs font-bold text-on-surface-variant">Urdu</span>
-                            <div class="flex-1 h-3 bg-surface-container rounded-full overflow-hidden">
-                                <div class="h-full bg-emerald-500" style="width: 94%"></div>
-                            </div>
-                            <span class="w-12 text-right text-sm font-black">94%</span>
+                            <span class="insight-badge risk-medium text-xs px-2 py-1">Risk 2/8</span>
                         </div>
                     </div>
                 </div>
 
-                <!-- Top Performing Classes -->
-                <div class="card p-6">
-                    <h3 class="font-bold text-on-surface mb-6">Top Classes</h3>
-                    <div class="space-y-4">
-                        <div class="flex items-center justify-between p-3 rounded-xl bg-emerald-50 border border-emerald-100">
-                            <div class="flex items-center gap-3">
-                                <div class="w-8 h-8 rounded-lg bg-emerald-500 flex items-center justify-center text-white font-bold text-xs">1</div>
-                                <span class="font-bold text-on-surface text-sm">Class 10-A</span>
+                <!-- 30-Day Growth Roadmap -->
+                <div class="card p-5">
+                    <div class="mb-4">
+                        <p class="section-title">30-Day Growth Roadmap</p>
+                        <p class="section-subtitle">Principal ya school admin ke liye next 4 weeks ka focused action plan.</p>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="flex gap-3 items-start">
+                            <div class="timeline-dot bg-primary text-white shrink-0 mt-0.5">1</div>
+                            <div>
+                                <p class="text-sm font-bold text-on-surface">Week 1</p>
+                                <p class="text-xs text-on-surface-variant mt-0.5">Launch targeted admission outreach and publish results-based promotion.</p>
                             </div>
-                            <span class="text-xs font-black text-emerald-700">92.4%</span>
                         </div>
-                        <div class="flex items-center justify-between p-3 rounded-xl bg-surface-container-low border border-outline-variant/10">
-                            <div class="flex items-center gap-3">
-                                <div class="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center text-primary font-bold text-xs">2</div>
-                                <span class="font-bold text-on-surface text-sm">Class 9-B</span>
+                        <div class="flex gap-3 items-start">
+                            <div class="timeline-dot bg-indigo-500 text-white shrink-0 mt-0.5">2</div>
+                            <div>
+                                <p class="text-sm font-bold text-on-surface">Week 2</p>
+                                <p class="text-xs text-on-surface-variant mt-0.5">Run fee recovery drive for top pending families first.</p>
                             </div>
-                            <span class="text-xs font-black text-primary">88.1%</span>
                         </div>
-                        <div class="flex items-center justify-between p-3 rounded-xl bg-surface-container-low border border-outline-variant/10">
-                            <div class="flex items-center gap-3">
-                                <div class="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center text-primary font-bold text-xs">3</div>
-                                <span class="font-bold text-on-surface text-sm">Class 11-Eng</span>
+                        <div class="flex gap-3 items-start">
+                            <div class="timeline-dot bg-emerald-500 text-white shrink-0 mt-0.5">3</div>
+                            <div>
+                                <p class="text-sm font-bold text-on-surface">Week 3</p>
+                                <p class="text-xs text-on-surface-variant mt-0.5">Resolve operational gaps — assign teachers to unassigned classes and complete student profiles.</p>
                             </div>
-                            <span class="text-xs font-black text-primary">85.6%</span>
+                        </div>
+                        <div class="flex gap-3 items-start">
+                            <div class="timeline-dot bg-orange-500 text-white shrink-0 mt-0.5">4</div>
+                            <div>
+                                <p class="text-sm font-bold text-on-surface">Week 4</p>
+                                <p class="text-xs text-on-surface-variant mt-0.5">Run parent engagement activity and broadcast school achievements.</p>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
+
+            <!-- ── ROW 3: Class-wise Growth Insights (full width) ── -->
+            <div class="card overflow-hidden mb-5">
+                <div class="px-5 pt-4 pb-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <p class="section-title">Class-wise Growth Insights</p>
+                        <p class="section-subtitle">Strength, attendance, result trend, aur fee risk ko class level par compare karein.</p>
+                    </div>
+                    <span class="text-xs font-semibold text-on-surface-variant bg-surface-container px-3 py-1 rounded-full">
+                        Best attendance: Grade 5
+                    </span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="growth-table w-full">
+                        <thead>
+                            <tr>
+                                <th>Class</th>
+                                <th>Students</th>
+                                <th>Attendance</th>
+                                <th>Result Avg</th>
+                                <th>Pending Dues</th>
+                                <th>Insight</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="font-bold">Grade 1</td>
+                                <td>1</td>
+                                <td><span class="text-rose-600 font-bold">0%</span></td>
+                                <td class="text-on-surface-variant">—</td>
+                                <td>Rs. 4,750</td>
+                                <td><span class="insight-badge bg-amber-100 text-amber-700">Attendance improvement required</span></td>
+                            </tr>
+                            <tr>
+                                <td class="font-bold">Grade 5</td>
+                                <td>2</td>
+                                <td><span class="text-emerald-600 font-bold">50%</span></td>
+                                <td class="text-on-surface-variant">—</td>
+                                <td>Rs. 13,000</td>
+                                <td><span class="insight-badge bg-amber-100 text-amber-700">Attendance improvement required</span></td>
+                            </tr>
+                            <tr>
+                                <td class="font-bold">Grade 8</td>
+                                <td>2</td>
+                                <td><span class="text-rose-600 font-bold">0%</span></td>
+                                <td class="text-on-surface-variant">—</td>
+                                <td>Rs. 15,000</td>
+                                <td><span class="insight-badge bg-rose-100 text-rose-700">Attendance improvement required</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="px-5 py-3 flex flex-wrap gap-2 border-t border-outline-variant/10 text-xs text-on-surface-variant">
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500 inline-block"></span> 0 class(es) missing subject mapping</span>
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500 inline-block"></span> 0 student profile(s) incomplete</span>
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-primary inline-block"></span> 0 teacher(s) missing assignment mapping</span>
+                </div>
+            </div>
+
+            <!-- ── ROW 4: Marketing Growth Ideas + Smart Activity Blocks ── -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
+
+                <!-- Marketing Growth Ideas -->
+                <div class="card p-5">
+                    <div class="mb-3">
+                        <p class="section-title">Marketing Growth Ideas</p>
+                    </div>
+                    <div class="space-y-2">
+                        <div class="flex gap-2 items-start p-3 bg-amber-50 rounded-lg border border-amber-100">
+                            <span class="material-symbols-outlined text-[16px] text-amber-600 mt-0.5 shrink-0">lightbulb</span>
+                            <p class="text-xs text-amber-800 font-medium">Refresh admission messaging with parent testimonials and result highlights.</p>
+                        </div>
+                        <div class="flex gap-2 items-start p-3 bg-blue-50 rounded-lg border border-blue-100">
+                            <span class="material-symbols-outlined text-[16px] text-blue-600 mt-0.5 shrink-0">campaign</span>
+                            <p class="text-xs text-blue-800 font-medium">Share Grade 5 highest attendance story on school notice board and social media.</p>
+                        </div>
+                        <div class="flex gap-2 items-start p-3 bg-emerald-50 rounded-lg border border-emerald-100">
+                            <span class="material-symbols-outlined text-[16px] text-emerald-600 mt-0.5 shrink-0">volunteer_activism</span>
+                            <p class="text-xs text-emerald-800 font-medium">Run a parent referral drive offering fee concession for every successful new admission.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Smart Activity Blocks -->
+                <div class="card p-5">
+                    <div class="mb-4">
+                        <p class="section-title">Smart Activity Blocks</p>
+                    </div>
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="text-center p-4 bg-surface-container-low rounded-xl border border-outline-variant/20">
+                            <p class="text-2xl font-black text-on-surface" id="sg-gen-tests">0</p>
+                            <p class="text-[10px] font-bold text-on-surface-variant uppercase tracking-wide mt-1">Generated Tests</p>
+                            <p class="text-[10px] text-on-surface-variant mt-1">Academic activity indicator</p>
+                        </div>
+                        <div class="text-center p-4 bg-surface-container-low rounded-xl border border-outline-variant/20">
+                            <p class="text-2xl font-black text-on-surface" id="sg-feat-req">0</p>
+                            <p class="text-[10px] font-bold text-on-surface-variant uppercase tracking-wide mt-1">Feature Requests</p>
+                            <p class="text-[10px] text-on-surface-variant mt-1">School demand signals</p>
+                        </div>
+                        <div class="text-center p-4 bg-primary-light rounded-xl border border-primary/20">
+                            <p class="text-2xl font-black text-primary" id="sg-parent-bc">2</p>
+                            <p class="text-[10px] font-bold text-primary uppercase tracking-wide mt-1">Parent Broadcasts</p>
+                            <p class="text-[10px] text-primary/70 mt-1">This month engagement count</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── ROW 5: Principal Summary + Forecast & Comparative View ── -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
+
+                <!-- Principal Summary -->
+                <div class="card p-5">
+                    <div class="mb-3">
+                        <p class="section-title">Principal Summary</p>
+                    </div>
+                    <div class="space-y-2 text-sm text-on-surface-variant">
+                        <p class="flex gap-2 items-start">
+                            <span class="material-symbols-outlined text-[16px] text-primary shrink-0 mt-0.5">trending_up</span>
+                            Growth score is 10/100 with admissions momentum at 100%.
+                        </p>
+                        <p class="flex gap-2 items-start">
+                            <span class="material-symbols-outlined text-[16px] text-amber-500 shrink-0 mt-0.5">warning</span>
+                            Fee recovery is at 0.3% and pending dues are Rs. 32,750 — not enough data.
+                        </p>
+                        <p class="flex gap-2 items-start">
+                            <span class="material-symbols-outlined text-[16px] text-rose-500 shrink-0 mt-0.5">event_busy</span>
+                            Current student attendance is 50% while exam trend is not enough data.
+                        </p>
+                        <p class="flex gap-2 items-start">
+                            <span class="material-symbols-outlined text-[16px] text-emerald-500 shrink-0 mt-0.5">group_add</span>
+                            Projected next month admissions: 0; projected fee recovery: Rs. 68.
+                        </p>
+                    </div>
+                    <div class="mt-4 p-3 rounded-xl border border-primary/20 bg-primary/5 text-xs text-primary font-medium">
+                        Grade 5 is the highest-performing class. Consider a focused class-wise fee drive there first.
+                    </div>
+                </div>
+
+                <!-- Forecast & Comparative View -->
+                <div class="card p-5">
+                    <div class="mb-4">
+                        <p class="section-title">Forecast & Comparative View</p>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 mb-4">
+                        <div class="forecast-card bg-emerald-50 border border-emerald-100">
+                            <p class="fc-label text-emerald-700">Admissions Forecast</p>
+                            <p class="fc-val text-emerald-800">0</p>
+                            <p class="fc-note text-emerald-600">Next month expected intake</p>
+                        </div>
+                        <div class="forecast-card bg-blue-50 border border-blue-100">
+                            <p class="fc-label text-blue-700">Revenue Forecast</p>
+                            <p class="fc-val text-blue-800">Rs. 68</p>
+                            <p class="fc-note text-blue-600">Expected fee recovery next month</p>
+                        </div>
+                        <div class="forecast-card bg-amber-50 border border-amber-100">
+                            <p class="fc-label text-amber-700">Expense Forecast</p>
+                            <p class="fc-val text-amber-800">Rs. 0</p>
+                            <p class="fc-note text-amber-600">Likely monthly outflow</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="p-3 rounded-xl bg-surface-container-low border border-outline-variant/20">
+                            <p class="text-xs text-on-surface-variant font-medium">Retention Rate</p>
+                            <p class="text-xl font-black text-emerald-600 mt-1">100%</p>
+                        </div>
+                        <div class="p-3 rounded-xl bg-surface-container-low border border-outline-variant/20">
+                            <p class="text-xs text-on-surface-variant font-medium">Fee Momentum</p>
+                            <p class="text-xl font-black text-primary mt-1">+100%</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── ROW 6: Charts — Admissions vs Withdrawals + Fee/Income/Expense Flow ── -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
+
+                <div class="card p-5">
+                    <h3 class="section-title mb-1">Admissions vs Withdrawals</h3>
+                    <p class="section-subtitle mb-4">Last 6 months ka intake aur loss trend.</p>
+                    <div style="position:relative;height:180px;">
+                        <canvas id="admissionsChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card p-5">
+                    <h3 class="section-title mb-1">Fee, Income, Expense Flow</h3>
+                    <p class="section-subtitle mb-4">Cash inflow aur monthly outflow ko compare karein.</p>
+                    <div style="position:relative;height:180px;">
+                        <canvas id="cashFlowChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── ROW 7: Academic & Attendance Trend + Growth Snapshot ── -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">
+
+                <!-- Academic & Attendance Trend -->
+                <div class="card p-5 lg:col-span-2">
+                    <div class="mb-4">
+                        <p class="section-title">Academic & Attendance Trend</p>
+                        <p class="section-subtitle">Student attendance, staff attendance aur exam performance percentage trend.</p>
+                    </div>
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="text-center">
+                            <p class="text-xs font-bold text-on-surface mb-2">Student Attendance</p>
+                            <div class="mini-chart-wrap">
+                                <canvas id="studentAttChart"></canvas>
+                            </div>
+                            <p class="text-xs text-on-surface-variant mt-1">50% avg</p>
+                        </div>
+                        <div class="text-center">
+                            <p class="text-xs font-bold text-on-surface mb-2">Teacher Attendance</p>
+                            <div class="mini-chart-wrap">
+                                <canvas id="teacherAttChart"></canvas>
+                            </div>
+                            <p class="text-xs text-on-surface-variant mt-1">—</p>
+                        </div>
+                        <div class="text-center">
+                            <p class="text-xs font-bold text-on-surface mb-2">Exam Performance</p>
+                            <div class="mini-chart-wrap">
+                                <canvas id="examPerfChart"></canvas>
+                            </div>
+                            <p class="text-xs text-on-surface-variant mt-1">—</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Growth Snapshot -->
+                <div class="card p-5">
+                    <div class="mb-3">
+                        <p class="section-title">Growth Snapshot</p>
+                    </div>
+                    <div class="divide-y divide-outline-variant/15">
+                        <div class="snapshot-row">
+                            <span class="text-on-surface-variant">Teachers</span>
+                            <span class="snapshot-val">0</span>
+                        </div>
+                        <div class="snapshot-row">
+                            <span class="text-on-surface-variant">Support Staff</span>
+                            <span class="snapshot-val">0</span>
+                        </div>
+                        <div class="snapshot-row">
+                            <span class="text-on-surface-variant">Total Expected Fee</span>
+                            <span class="snapshot-val text-amber-600">Rs. 32,850</span>
+                        </div>
+                        <div class="snapshot-row">
+                            <span class="text-on-surface-variant">Total Paid</span>
+                            <span class="snapshot-val text-emerald-600">Rs. 100</span>
+                        </div>
+                        <div class="snapshot-row">
+                            <span class="text-on-surface-variant">Parent Engagement</span>
+                            <span class="snapshot-val text-primary">2</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── ROW 8: Risk Alerts + Growth Suggestions ── -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
+
+                <div class="card p-5">
+                    <p class="section-title mb-3">Risk Alerts</p>
+                    <div class="space-y-2">
+                        <div class="risk-alert-item flex gap-2 items-start">
+                            <span class="material-symbols-outlined text-[14px] shrink-0 mt-0.5">warning</span>
+                            Admissions dropped from 5 to 0 this month.
+                        </div>
+                        <div class="risk-alert-item flex gap-2 items-start">
+                            <span class="material-symbols-outlined text-[14px] shrink-0 mt-0.5">payments</span>
+                            Fee recovery is weak at 0.3% with pending dues of Rs. 32,750.
+                        </div>
+                        <div class="risk-alert-item flex gap-2 items-start">
+                            <span class="material-symbols-outlined text-[14px] shrink-0 mt-0.5">event_busy</span>
+                            Student attendance is only 50% this month.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card p-5">
+                    <p class="section-title mb-3">Growth Suggestions</p>
+                    <div class="space-y-2">
+                        <div class="suggestion-item flex gap-2 items-start">
+                            <span class="material-symbols-outlined text-[14px] shrink-0 mt-0.5">campaign</span>
+                            Run a focused admissions campaign for the next 2 weeks and highlight recent results, discipline, and facilities.
+                        </div>
+                        <div class="suggestion-item flex gap-2 items-start">
+                            <span class="material-symbols-outlined text-[14px] shrink-0 mt-0.5">call</span>
+                            Prioritize fee reminder calls and target top pending families first.
+                        </div>
+                        <div class="suggestion-item flex gap-2 items-start">
+                            <span class="material-symbols-outlined text-[14px] shrink-0 mt-0.5">groups</span>
+                            Grade 5 has the highest attendance at 50% — use them as a focused class-wise fee drive there first.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── ROW 9: Wins & Positive Signals + Recommended Actions ── -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
+
+                <div class="card p-5">
+                    <p class="section-title mb-3">Wins & Positive Signals</p>
+                    <div class="space-y-2">
+                        <div class="win-item flex gap-2 items-start">
+                            <span class="material-symbols-outlined text-[14px] shrink-0 mt-0.5">attach_money</span>
+                            This month school generated a positive cash surplus of Rs. 100.
+                        </div>
+                        <div class="win-item flex gap-2 items-start">
+                            <span class="material-symbols-outlined text-[14px] shrink-0 mt-0.5">event_available</span>
+                            Grade 5 has the strongest attendance at 50%.
+                        </div>
+                        <div class="win-item flex gap-2 items-start">
+                            <span class="material-symbols-outlined text-[14px] shrink-0 mt-0.5">forum</span>
+                            Parent communication activity is visible with 2 outreach/broadcast event(s) this month.
+                        </div>
+                        <div class="win-item flex gap-2 items-start">
+                            <span class="material-symbols-outlined text-[14px] shrink-0 mt-0.5">school</span>
+                            Retention level is healthy at 100%.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card p-5">
+                    <p class="section-title mb-3">Recommended Actions</p>
+                    <div class="space-y-2">
+                        <div class="action-item flex gap-2 items-start">
+                            <span class="material-symbols-outlined text-[14px] shrink-0 mt-0.5">receipt_long</span>
+                            Create a fee recovery list by class and contact parents with the highest pending balances.
+                        </div>
+                        <div class="action-item flex gap-2 items-start">
+                            <span class="material-symbols-outlined text-[14px] shrink-0 mt-0.5">fact_check</span>
+                            Review teacher attendance and schedule a punctuality check-in with the lowest-attendance staff.
+                        </div>
+                        <div class="action-item flex gap-2 items-start">
+                            <span class="material-symbols-outlined text-[14px] shrink-0 mt-0.5">bar_chart</span>
+                            Grade 5 is the highest-performing class. Consider a focused class-wise fee drive there first.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── ROW 10: Teacher Performance Snapshot + Operational Health ── -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
+
+                <!-- Teacher Performance Snapshot -->
+                <div class="card p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <p class="section-title">Teacher Performance Snapshot</p>
+                            <p class="section-subtitle">Attendance aur assignment coverage based quick view.</p>
+                        </div>
+                        <button class="btn-secondary text-xs py-1.5 px-3">
+                            Open Hobbies
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="growth-table w-full">
+                            <thead>
+                                <tr>
+                                    <th></th>
+                                    <th>Top Teacher</th>
+                                    <th>Needs Review</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="font-semibold text-on-surface-variant text-xs">Teacher</td>
+                                    <td class="text-on-surface-variant">—</td>
+                                    <td class="text-on-surface-variant">—</td>
+                                </tr>
+                                <tr>
+                                    <td class="font-semibold text-on-surface-variant text-xs">Attendance</td>
+                                    <td class="text-emerald-600 font-bold">—</td>
+                                    <td class="text-rose-600 font-bold">—</td>
+                                </tr>
+                                <tr>
+                                    <td class="font-semibold text-on-surface-variant text-xs">Assignments</td>
+                                    <td class="text-emerald-600 font-bold">—</td>
+                                    <td class="text-rose-600 font-bold">—</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-xs text-on-surface-variant mt-3 flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[14px] text-amber-500">info</span>
+                        No teacher data available yet. Add staff and record attendance to see performance.
+                    </p>
+                </div>
+
+                <!-- Operational Health -->
+                <div class="card p-5">
+                    <div class="mb-3">
+                        <p class="section-title">Operational Health</p>
+                        <p class="section-subtitle">Setup gaps aur profile issues jo growth ko slow kar sakte hain.</p>
+                    </div>
+                    <div class="space-y-1">
+                        <div class="op-item">
+                            <span class="text-on-surface-variant">Classes Missing Sections</span>
+                            <div class="op-count bg-emerald-100 text-emerald-700">0</div>
+                        </div>
+                        <div class="op-item">
+                            <span class="text-on-surface-variant">Classes Missing Subjects</span>
+                            <div class="op-count bg-emerald-100 text-emerald-700">0</div>
+                        </div>
+                        <div class="op-item">
+                            <span class="text-on-surface-variant">Incomplete Student Profiles</span>
+                            <div class="op-count bg-amber-100 text-amber-700">0</div>
+                        </div>
+                        <div class="op-item">
+                            <span class="text-on-surface-variant">Unassigned Teachers</span>
+                            <div class="op-count bg-amber-100 text-amber-700">0</div>
+                        </div>
+                        <div class="op-item">
+                            <span class="text-xs text-on-surface-variant">6 class(es) missing section mapping</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
         </main>
     </div>
-    <script src="shared.js"></script>
+
+    <script src="shared.js?v=2.2"></script>
+    <script>
+    /* ═══════════════════════════════════════
+       School Growth – Page JS
+    ═══════════════════════════════════════ */
+
+    // ── Fill dummy data button ──
+    function fillDummyData() {
+        document.getElementById('sg-student-capacity').textContent = '120';
+        document.getElementById('sg-current-students').textContent = '97';
+        document.getElementById('sg-available-seats').textContent = '23';
+        document.getElementById('sg-classes').textContent = '8/4';
+        document.getElementById('sg-gen-tests').textContent = '12';
+        document.getElementById('sg-feat-req').textContent = '3';
+        document.getElementById('sg-parent-bc').textContent = '7';
+    }
+
+    // ── Shared chart defaults ──
+    const chartDefaults = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+            x: { display: false },
+            y: { display: false, beginAtZero: true }
+        },
+        elements: {
+            point: { radius: 2 },
+            line:  { tension: 0.4, borderWidth: 2 }
+        }
+    };
+
+    const months = ['Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr'];
+
+    // ── Admissions vs Withdrawals ──
+    new Chart(document.getElementById('admissionsChart'), {
+        type: 'bar',
+        data: {
+            labels: months,
+            datasets: [
+                {
+                    label: 'Admissions',
+                    data: [3, 5, 2, 4, 5, 0],
+                    backgroundColor: 'rgba(53,37,205,0.7)',
+                    borderRadius: 4
+                },
+                {
+                    label: 'Withdrawals',
+                    data: [0, 0, 1, 0, 0, 0],
+                    backgroundColor: 'rgba(186,26,26,0.6)',
+                    borderRadius: 4
+                }
+            ]
+        },
+        options: {
+            ...chartDefaults,
+            scales: {
+                x: { display: true, ticks: { font: { size: 10 }, color: '#777587' }, grid: { display: false } },
+                y: { display: true, beginAtZero: true, ticks: { font: { size: 10 }, color: '#777587' }, grid: { color: 'rgba(199,196,216,0.15)' } }
+            },
+            plugins: {
+                legend: { display: true, position: 'top', labels: { boxWidth: 10, font: { size: 10 } } }
+            }
+        }
+    });
+
+    // ── Fee, Income, Expense Flow ──
+    new Chart(document.getElementById('cashFlowChart'), {
+        type: 'line',
+        data: {
+            labels: months,
+            datasets: [
+                {
+                    label: 'Fee Collected',
+                    data: [0, 50, 0, 100, 0, 100],
+                    borderColor: '#3525cd',
+                    backgroundColor: 'rgba(53,37,205,0.08)',
+                    fill: true
+                },
+                {
+                    label: 'Expenses',
+                    data: [0, 0, 0, 0, 0, 0],
+                    borderColor: '#ba1a1a',
+                    backgroundColor: 'rgba(186,26,26,0.06)',
+                    fill: true
+                }
+            ]
+        },
+        options: {
+            ...chartDefaults,
+            scales: {
+                x: { display: true, ticks: { font: { size: 10 }, color: '#777587' }, grid: { display: false } },
+                y: { display: true, beginAtZero: true, ticks: { font: { size: 10 }, color: '#777587' }, grid: { color: 'rgba(199,196,216,0.15)' } }
+            },
+            plugins: {
+                legend: { display: true, position: 'top', labels: { boxWidth: 10, font: { size: 10 } } }
+            }
+        }
+    });
+
+    // ── Mini trend charts ──
+    function miniLineChart(id, data, color) {
+        new Chart(document.getElementById(id), {
+            type: 'line',
+            data: {
+                labels: months,
+                datasets: [{ data, borderColor: color, backgroundColor: color + '18', fill: true, borderWidth: 2, pointRadius: 2 }]
+            },
+            options: chartDefaults
+        });
+    }
+    miniLineChart('studentAttChart',  [0, 60, 40, 50, 30, 50],  '#3525cd');
+    miniLineChart('teacherAttChart',  [0, 0,  0,  0,  0,  0],   '#22c55e');
+    miniLineChart('examPerfChart',    [0, 0,  0,  0,  0,  0],   '#f59e0b');
+    </script>
 </body>
 </html>

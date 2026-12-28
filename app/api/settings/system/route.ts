@@ -1,50 +1,109 @@
 import { NextResponse } from 'next/server';
-import connectDB from '@/lib/db';
-import SystemSettings from '@/models/SystemSettings';
+import { getDb, generateId, nowIso, enqueueSync } from '@/lib/sqlite';
+import { serializeSystemSettings } from '@/lib/serializers';
+
+export const runtime = 'nodejs';
 
 export async function GET() {
   try {
-    await connectDB();
-    let settings = await SystemSettings.findOne();
-    if (!settings) {
-      // Seed default settings
-      settings = await SystemSettings.create({
-        schoolName: 'Qurtaba School of Excellence Bela',
-        schoolLogo: 'logo.jpg',
-        schoolEmail: 'info@qurtaba.edu.pk',
-        phone: '+923312493233',
-        address: 'Qurtaba Academy of excellence bela Near AC Office bela,Lasbela',
-        footerText: '© 2026 Qurtaba School of Excellence Bela. All Rights Reserved.',
-        themeColor: '#3525cd'
-      });
+    const db = getDb();
+    let row = db.prepare('SELECT * FROM system_settings WHERE deleted_at IS NULL LIMIT 1').get() as
+      | Record<string, any>
+      | undefined;
+
+    if (!row) {
+      const id = generateId();
+      const ts = nowIso();
+      db.prepare(
+        `INSERT INTO system_settings (id, school_name, school_logo, school_email, phone, address, footer_text, theme_color, created_at, updated_at, version, sync_status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'pending')`
+      ).run(
+        id,
+        'Qurtaba School of Excellence Bela',
+        'logo.jpg',
+        'info@qurtaba.edu.pk',
+        '+923312493233',
+        'Qurtaba Academy of excellence bela Near AC Office bela,Lasbela',
+        '© 2026 Qurtaba School of Excellence Bela. All Rights Reserved.',
+        '#3525cd',
+        ts,
+        ts
+      );
+      row = db.prepare('SELECT * FROM system_settings WHERE id = ?').get(id) as Record<string, any>;
     }
-    return NextResponse.json(settings, { status: 200 });
-  } catch (error: any) {
-    return NextResponse.json({ message: error.message }, { status: 500 });
+
+    return NextResponse.json(serializeSystemSettings(row), { status: 200 });
+  } catch (error: unknown) {
+    return NextResponse.json(
+      { message: error instanceof Error ? error.message : 'Failed to load system settings' },
+      { status: 500 }
+    );
   }
 }
 
 export async function PUT(request: Request) {
   try {
-    await connectDB();
+    const db = getDb();
     const body = await request.json();
-    
-    let settings = await SystemSettings.findOne();
-    if (!settings) {
-      settings = new SystemSettings(body);
-    } else {
-      if (body.schoolName) settings.schoolName = body.schoolName;
-      if (body.schoolLogo) settings.schoolLogo = body.schoolLogo;
-      if (body.schoolEmail) settings.schoolEmail = body.schoolEmail;
-      if (body.phone) settings.phone = body.phone;
-      if (body.address) settings.address = body.address;
-      if (body.footerText) settings.footerText = body.footerText;
-      if (body.themeColor) settings.themeColor = body.themeColor;
-    }
-    
-    await settings.save();
-    return NextResponse.json(settings, { status: 200 });
-  } catch (error: any) {
-    return NextResponse.json({ message: error.message }, { status: 500 });
+    const existing = db.prepare('SELECT * FROM system_settings WHERE deleted_at IS NULL LIMIT 1').get() as
+      | Record<string, any>
+      | undefined;
+
+    const ts = nowIso();
+    let updated: ReturnType<typeof serializeSystemSettings> = null;
+
+    const tx = db.transaction(() => {
+      if (!existing) {
+        const id = generateId();
+        db.prepare(
+          `INSERT INTO system_settings (id, school_name, school_logo, school_email, phone, address, footer_text, theme_color, created_at, updated_at, version, sync_status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'pending')`
+        ).run(
+          id,
+          body.schoolName || 'Qurtaba School of Excellence Bela',
+          body.schoolLogo || 'logo.jpg',
+          body.schoolEmail || 'info@qurtaba.edu.pk',
+          body.phone || '+923312493233',
+          body.address || 'Qurtaba Academy of excellence bela Near AC Office bela,Lasbela',
+          body.footerText || '© 2026 Qurtaba School of Excellence Bela. All Rights Reserved.',
+          body.themeColor || '#3525cd',
+          ts,
+          ts
+        );
+        const row = db.prepare('SELECT * FROM system_settings WHERE id = ?').get(id) as Record<string, any>;
+        updated = serializeSystemSettings(row);
+        enqueueSync(db, 'system_settings', id, 'upsert', updated as Record<string, unknown>, 1);
+      } else {
+        const nextVersion = (Number(existing.version) || 1) + 1;
+        db.prepare(
+          `UPDATE system_settings SET
+            school_name = ?, school_logo = ?, school_email = ?, phone = ?, address = ?, footer_text = ?, theme_color = ?,
+            updated_at = ?, version = ?, sync_status = 'pending'
+           WHERE id = ?`
+        ).run(
+          body.schoolName || existing.school_name,
+          body.schoolLogo || existing.school_logo,
+          body.schoolEmail || existing.school_email,
+          body.phone || existing.phone,
+          body.address || existing.address,
+          body.footerText || existing.footer_text,
+          body.themeColor || existing.theme_color,
+          ts,
+          nextVersion,
+          existing.id
+        );
+        const row = db.prepare('SELECT * FROM system_settings WHERE id = ?').get(existing.id) as Record<string, any>;
+        updated = serializeSystemSettings(row);
+        enqueueSync(db, 'system_settings', existing.id, 'upsert', updated as Record<string, unknown>, nextVersion);
+      }
+    });
+    tx();
+
+    return NextResponse.json(updated, { status: 200 });
+  } catch (error: unknown) {
+    return NextResponse.json(
+      { message: error instanceof Error ? error.message : 'Failed to update system settings' },
+      { status: 500 }
+    );
   }
 }

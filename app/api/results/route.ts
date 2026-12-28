@@ -1,197 +1,165 @@
 import { NextResponse } from 'next/server';
-import connectDB from '@/lib/db';
-import Result from '@/models/Result';
+import { getDb, generateId, nowIso, enqueueSync } from '@/lib/sqlite';
+import { serializeResult } from '@/lib/serializers';
+import { calculateLetterGrade, calculatePercentage } from '@/lib/finance';
+
+export const runtime = 'nodejs';
 
 export async function GET(req: Request) {
   try {
-    await connectDB();
+    const db = getDb();
     const url = new URL(req.url);
-    const examId = url.searchParams.get('examId');
-    const studentId = url.searchParams.get('studentId');
-    
-    let filter: any = {};
-    if (examId) filter.examId = examId;
-    if (studentId) filter.studentId = studentId;
+    const examId = url.searchParams.get('examId')?.trim();
+    const studentId = url.searchParams.get('studentId')?.trim();
 
-    const results = await Result.find(filter)
-      .populate('studentId', 'fullName admissionNumber class section fatherName')
-      .populate('examId')
-      .sort({ createdAt: 1 });
-      
-    return NextResponse.json(results, { status: 200 });
-  } catch (error: any) {
-    return NextResponse.json({ message: error.message }, { status: 500 });
+    const conditions: string[] = ['r.deleted_at IS NULL'];
+    const params: unknown[] = [];
+    if (examId) {
+      conditions.push('r.exam_id = ?');
+      params.push(examId);
+    }
+    if (studentId) {
+      conditions.push('r.student_id = ?');
+      params.push(studentId);
+    }
+
+    const rows = db
+      .prepare(
+        `SELECT r.*,
+                s.full_name AS student_full_name, s.admission_number AS student_admission_number,
+                s.class AS student_class, s.section AS student_section, s.father_name AS student_father_name,
+                e.name AS exam_name, e.session AS exam_session, e.class AS exam_class,
+                e.subject AS exam_subject, e.date AS exam_date, e.total_marks AS exam_total_marks
+         FROM results r
+         LEFT JOIN students s ON s.id = r.student_id
+         LEFT JOIN exams e ON e.id = r.exam_id
+         WHERE ${conditions.join(' AND ')}
+         ORDER BY r.created_at ASC
+         LIMIT 1000`
+      )
+      .all(...params) as Record<string, any>[];
+
+    return NextResponse.json(rows.map((r) => serializeResult(r)), { status: 200 });
+  } catch (error: unknown) {
+    return NextResponse.json(
+      { message: error instanceof Error ? error.message : 'Failed to fetch results' },
+      { status: 500 }
+    );
   }
 }
 
-function calculateLetterGrade(pct: number): string {
-  if (pct >= 90) return 'A+';
-  if (pct >= 80) return 'A';
-  if (pct >= 70) return 'B';
-  if (pct >= 60) return 'C';
-  if (pct >= 50) return 'D';
-  return 'F';
+function upsertSingleResult(db: ReturnType<typeof getDb>, record: Record<string, any>, ts: string) {
+  const { studentId, examId, subject, totalMarks, obtainedMarks, remarks } = record;
+  const existing = db
+    .prepare('SELECT * FROM results WHERE student_id = ? AND exam_id = ? AND deleted_at IS NULL')
+    .get(studentId, examId) as Record<string, any> | undefined;
+
+  if (subject) {
+    const obtained = Number(obtainedMarks) || 0;
+    const total = Number(totalMarks) || 100;
+    const subGrade = calculateLetterGrade(Math.round(calculatePercentage(obtained, total, 0)));
+    const entry = { name: String(subject), obtained, total, grade: subGrade };
+
+    if (existing) {
+      let subjects: Array<{ name: string; obtained: number; total: number; grade: string }> = [];
+      try {
+        subjects = JSON.parse(existing.subjects_json || '[]');
+      } catch {
+        subjects = [];
+      }
+      const idx = subjects.findIndex((s) => s.name.toLowerCase() === String(subject).toLowerCase());
+      if (idx > -1) subjects[idx] = entry;
+      else subjects.push(entry);
+
+      const sumObtained = subjects.reduce((acc, s) => acc + (Number(s.obtained) || 0), 0);
+      const sumTotal = subjects.reduce((acc, s) => acc + (Number(s.total) || 0), 0);
+      const overallGrade = calculateLetterGrade(Math.round(calculatePercentage(sumObtained, sumTotal, 0)));
+      const nextVersion = (Number(existing.version) || 1) + 1;
+
+      db.prepare(
+        `UPDATE results SET subjects_json = ?, marks = ?, total_marks = ?, grade = ?, remarks = ?, updated_at = ?, version = ?, sync_status = 'pending'
+         WHERE id = ?`
+      ).run(
+        JSON.stringify(subjects),
+        sumObtained,
+        sumTotal,
+        overallGrade,
+        remarks !== undefined ? remarks : existing.remarks,
+        ts,
+        nextVersion,
+        existing.id
+      );
+      const row = db.prepare('SELECT * FROM results WHERE id = ?').get(existing.id) as Record<string, any>;
+      const ser = serializeResult(row);
+      enqueueSync(db, 'results', existing.id, 'upsert', ser as Record<string, unknown>, nextVersion);
+      return ser;
+    } else {
+      const id = generateId();
+      db.prepare(
+        `INSERT INTO results (id, student_id, exam_id, subjects_json, marks, practical_marks, total_marks, grade, remarks, created_at, updated_at, version, sync_status)
+         VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, 1, 'pending')`
+      ).run(id, studentId, examId, JSON.stringify([entry]), obtained, total, subGrade, remarks || '', ts, ts);
+      const row = db.prepare('SELECT * FROM results WHERE id = ?').get(id) as Record<string, any>;
+      const ser = serializeResult(row);
+      enqueueSync(db, 'results', id, 'upsert', ser as Record<string, unknown>, 1);
+      return ser;
+    }
+  } else {
+    const subjects = Array.isArray(record.subjects) ? record.subjects : [];
+    const marks = Number(record.marks) || 0;
+    const practicalMarks = Number(record.practicalMarks) || 0;
+    const total = Number(record.totalMarks) || 100;
+    const grade = record.grade || calculateLetterGrade(Math.round(calculatePercentage(marks + practicalMarks, total, 0)));
+
+    if (existing) {
+      const nextVersion = (Number(existing.version) || 1) + 1;
+      db.prepare(
+        `UPDATE results SET subjects_json = ?, marks = ?, practical_marks = ?, total_marks = ?, grade = ?, remarks = ?, updated_at = ?, version = ?, sync_status = 'pending'
+         WHERE id = ?`
+      ).run(JSON.stringify(subjects), marks, practicalMarks, total, grade, remarks || '', ts, nextVersion, existing.id);
+      const row = db.prepare('SELECT * FROM results WHERE id = ?').get(existing.id) as Record<string, any>;
+      const ser = serializeResult(row);
+      enqueueSync(db, 'results', existing.id, 'upsert', ser as Record<string, unknown>, nextVersion);
+      return ser;
+    } else {
+      const id = generateId();
+      db.prepare(
+        `INSERT INTO results (id, student_id, exam_id, subjects_json, marks, practical_marks, total_marks, grade, remarks, created_at, updated_at, version, sync_status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'pending')`
+      ).run(id, studentId, examId, JSON.stringify(subjects), marks, practicalMarks, total, grade, remarks || '', ts, ts);
+      const row = db.prepare('SELECT * FROM results WHERE id = ?').get(id) as Record<string, any>;
+      const ser = serializeResult(row);
+      enqueueSync(db, 'results', id, 'upsert', ser as Record<string, unknown>, 1);
+      return ser;
+    }
+  }
 }
 
 export async function POST(request: Request) {
   try {
-    await connectDB();
+    const db = getDb();
     const body = await request.json();
-    
+    const ts = nowIso();
+
     if (Array.isArray(body)) {
-      const operations = body.map(async (record) => {
-        const { studentId, examId, subject, totalMarks, obtainedMarks, remarks } = record;
-
-        // If it's a single subject result sheet from teacher/staff dashboard
-        if (subject) {
-          const resultDoc = await Result.findOne({ studentId, examId });
-          const obtained = Number(obtainedMarks) || 0;
-          const total = Number(totalMarks) || 100;
-          const pct = total > 0 ? Math.round((obtained / total) * 100) : 0;
-          const subGrade = calculateLetterGrade(pct);
-
-          const subjectEntry = {
-            name: subject,
-            obtained,
-            total,
-            grade: subGrade
-          };
-
-          if (resultDoc) {
-            // Ensure subjects array exists
-            if (!resultDoc.subjects) resultDoc.subjects = [] as any;
-
-            // Find existing subject entry
-            const existingSubIdx = resultDoc.subjects.findIndex(
-              (s: any) => s.name.toLowerCase() === subject.toLowerCase()
-            );
-
-            if (existingSubIdx > -1) {
-              const subDoc = resultDoc.subjects[existingSubIdx] as any;
-              if (subDoc) {
-                subDoc.obtained = obtained;
-                subDoc.total = total;
-                subDoc.grade = subGrade;
-              }
-            } else {
-              resultDoc.subjects.push(subjectEntry);
-            }
-
-            // Recalculate totals
-            let sumObtained = 0;
-            let sumTotal = 0;
-            resultDoc.subjects.forEach((s: any) => {
-              sumObtained += s.obtained || 0;
-              sumTotal += s.total || 0;
-            });
-
-            resultDoc.marks = sumObtained;
-            resultDoc.totalMarks = sumTotal;
-            const overallPct = sumTotal > 0 ? Math.round((sumObtained / sumTotal) * 100) : 0;
-            resultDoc.grade = calculateLetterGrade(overallPct);
-            if (remarks) {
-              resultDoc.remarks = remarks;
-            }
-
-            return resultDoc.save();
-          } else {
-            // Create new
-            return Result.create({
-              studentId,
-              examId,
-              subjects: [subjectEntry],
-              marks: obtained,
-              totalMarks: total,
-              grade: subGrade,
-              remarks: remarks || ''
-            });
-          }
-        } else {
-          // Standard complete result (from admin add-result.html)
-          return Result.findOneAndUpdate(
-            { studentId: record.studentId, examId: record.examId },
-            record,
-            { upsert: true, new: true }
-          );
-        }
+      let saved: Array<ReturnType<typeof serializeResult>> = [];
+      const tx = db.transaction(() => {
+        saved = body.map((rec) => upsertSingleResult(db, rec, ts));
       });
-      const results = await Promise.all(operations);
-      return NextResponse.json({ message: 'Results saved successfully', count: results.length }, { status: 201 });
+      tx();
+      return NextResponse.json({ message: 'Results saved successfully', count: saved.length }, { status: 201 });
     } else {
-      const record = body;
-      const { studentId, examId, subject, totalMarks, obtainedMarks, remarks } = record;
-
-      if (subject) {
-        const resultDoc = await Result.findOne({ studentId, examId });
-        const obtained = Number(obtainedMarks) || 0;
-        const total = Number(totalMarks) || 100;
-        const pct = total > 0 ? Math.round((obtained / total) * 100) : 0;
-        const subGrade = calculateLetterGrade(pct);
-
-        const subjectEntry = {
-          name: subject,
-          obtained,
-          total,
-          grade: subGrade
-        };
-
-        if (resultDoc) {
-          if (!resultDoc.subjects) resultDoc.subjects = [] as any;
-          
-          const existingSubIdx = resultDoc.subjects.findIndex(
-            (s: any) => s.name.toLowerCase() === subject.toLowerCase()
-          );
-
-          if (existingSubIdx > -1) {
-            const subDoc = resultDoc.subjects[existingSubIdx] as any;
-            if (subDoc) {
-              subDoc.obtained = obtained;
-              subDoc.total = total;
-              subDoc.grade = subGrade;
-            }
-          } else {
-            resultDoc.subjects.push(subjectEntry);
-          }
-
-          let sumObtained = 0;
-          let sumTotal = 0;
-          resultDoc.subjects.forEach((s: any) => {
-            sumObtained += s.obtained || 0;
-            sumTotal += s.total || 0;
-          });
-
-          resultDoc.marks = sumObtained;
-          resultDoc.totalMarks = sumTotal;
-          const overallPct = sumTotal > 0 ? Math.round((sumObtained / sumTotal) * 100) : 0;
-          resultDoc.grade = calculateLetterGrade(overallPct);
-          if (remarks) {
-            resultDoc.remarks = remarks;
-          }
-
-          const savedResult = await resultDoc.save();
-          return NextResponse.json({ message: 'Result saved successfully', result: savedResult }, { status: 201 });
-        } else {
-          const newResult = await Result.create({
-            studentId,
-            examId,
-            subjects: [subjectEntry],
-            marks: obtained,
-            totalMarks: total,
-            grade: subGrade,
-            remarks: remarks || ''
-          });
-          return NextResponse.json({ message: 'Result saved successfully', result: newResult }, { status: 201 });
-        }
-      } else {
-        const result = await Result.findOneAndUpdate(
-          { studentId: body.studentId, examId: body.examId },
-          body,
-          { upsert: true, new: true }
-        );
-        return NextResponse.json({ message: 'Result saved successfully', result }, { status: 201 });
-      }
+      let saved: ReturnType<typeof serializeResult> = null;
+      const tx = db.transaction(() => {
+        saved = upsertSingleResult(db, body, ts);
+      });
+      tx();
+      return NextResponse.json({ message: 'Result saved successfully', result: saved }, { status: 201 });
     }
-  } catch (error: any) {
-    return NextResponse.json({ message: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json(
+      { message: error instanceof Error ? error.message : 'Failed to save result' },
+      { status: 500 }
+    );
   }
 }

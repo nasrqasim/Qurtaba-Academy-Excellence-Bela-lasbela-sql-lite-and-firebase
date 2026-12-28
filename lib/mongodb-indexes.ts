@@ -1,4 +1,4 @@
-import type { Connection } from 'mongoose';
+﻿import type { Connection } from 'mongoose';
 
 /**
  * Ensures production indexes exist on Atlas (idempotent).
@@ -16,6 +16,7 @@ export async function ensureProductionIndexes(connection: Connection) {
         { class: 1, section: 1 },
         { status: 1 },
         { verificationId: 1 },
+        { certificateNumber: 1 },
         { createdAt: -1 },
       ],
     },
@@ -46,6 +47,10 @@ export async function ensureProductionIndexes(connection: Connection) {
     {
       collection: 'notifications',
       indexes: [{ createdAt: -1 }],
+    },
+    {
+      collection: 'contactmessages',
+      indexes: [{ createdAt: -1 }, { email: 1 }],
     },
     {
       collection: 'programs',

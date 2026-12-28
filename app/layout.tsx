@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 const geistSans = {
@@ -10,8 +10,25 @@ const geistMono = {
 };
 
 export const metadata: Metadata = {
-  title: "Qurtaba School of Excellence Bela",
-  description: "Smart School Management Platform",
+  title: "Qurtaba Academy School of Excellence",
+  description: "Offline-First Production School Management Platform (SQLite + Firebase + PWA)",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Qurtaba ERP",
+  },
+  icons: {
+    icon: "/icons/icon-192.png",
+    apple: "/icons/icon-192.png",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#3525cd",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({

@@ -48,7 +48,7 @@
                     <p class="text-on-surface-variant mt-1 text-sm">Automate invoicing, track payments, and manage fee defaulters.</p>
                 </div>
                 <div class="flex gap-3">
-                    <button class="btn-secondary">
+                    <button class="btn-secondary" onclick="window.location='transaction-history.html'">
                         <span class="material-symbols-outlined text-[18px]">history</span>
                         Transaction History
                     </button>
@@ -86,7 +86,7 @@
                     <div class="flex gap-3 items-center">
                         <div class="relative">
                             <span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-outline text-[18px]">search</span>
-                            <input type="text" placeholder="Search Invoice..." class="input-field pl-9 py-1.5 text-xs w-48"/>
+                            <input id="fee-search-input" type="text" placeholder="Search Invoice..." class="input-field pl-9 py-1.5 text-xs w-48"/>
                         </div>
                         <button class="btn-secondary py-1.5 px-3 text-xs">
                             <span class="material-symbols-outlined text-[16px]">filter_alt</span>
@@ -115,7 +115,7 @@
             </div>
         </main>
     </div>
-    <script src="shared.js"></script>
+    <script src="shared.js?v=2.2"></script>
     <script>
         async function loadFees() {
             try {
@@ -144,6 +144,7 @@
                         <td>${statusBadge}</td>
                         <td class="text-right">
                             <div class="flex gap-2 justify-end">
+                                <button class="p-1 hover:bg-emerald-50 rounded text-emerald-700" title="Print Thermal Receipt" onclick='printThermalFeeReceipt(${JSON.stringify(fee).replace(/'/g, "&#39;")})'><span class="material-symbols-outlined text-[18px]">receipt_long</span></button>
                                 <button class="p-1 hover:bg-surface-container rounded text-primary" title="Edit" onclick="editFee('${fee._id}')"><span class="material-symbols-outlined text-[18px]">edit</span></button>
                                 <button class="p-1 hover:bg-rose-50 rounded text-rose-600" title="Delete" onclick="deleteFee('${fee._id}')"><span class="material-symbols-outlined text-[18px]">delete</span></button>
                             </div>
@@ -193,8 +194,55 @@
             }
         }
 
+        function printThermalFeeReceipt(fee) {
+            const win = window.open('', '_blank', 'width=340,height=600');
+            if (!win) return alert('Please allow popups to print the thermal receipt.');
+            const dateStr = fee.paidDate || (fee.createdAt ? new Date(fee.createdAt).toLocaleDateString('en-PK') : '-');
+            win.document.write(`<!DOCTYPE html><html><head><title>Receipt ${fee.transactionId || ''}</title>
+            <style>
+              @page { size: 80mm auto; margin: 2mm; }
+              body { font-family: 'Courier New', Courier, monospace; width: 74mm; margin: 0 auto; padding: 3mm; color: #000; font-size: 11px; line-height: 1.35; }
+              .center { text-align: center; }
+              .sep { border-top: 1px dashed #000; margin: 7px 0; }
+              table { width: 100%; border-collapse: collapse; }
+              td { padding: 2.5px 0; vertical-align: top; }
+              td:last-child { text-align: right; font-weight: 700; }
+            </style></head><body>
+              <div class="center">
+                <img src="${window.location.origin}/logo.jpg" alt="Logo" style="width:52px;height:52px;object-fit:contain;display:block;margin:0 auto 4px;" />
+                <div style="font-size:13px;font-weight:900;text-transform:uppercase;">Qurtaba Academy of Excellence Bela</div>
+                <div style="font-size:9.5px;">Near AC Office Bela, Lasbela</div>
+                <div style="font-size:9.5px;">Tel: +92 331 2493233</div>
+              </div>
+              <div class="sep"></div>
+              <div class="center" style="font-weight:900;letter-spacing:.06em;">*** FEE PAYMENT RECEIPT ***</div>
+              <div class="sep"></div>
+              <table>
+                <tr><td>Receipt #:</td><td>${fee.transactionId || '-'}</td></tr>
+                <tr><td>Date:</td><td>${dateStr}</td></tr>
+                <tr><td>Student:</td><td>${fee.studentName || '-'}</td></tr>
+                <tr><td>Class:</td><td>${fee.studentClass || ''}${fee.studentSection ? '-' + fee.studentSection : ''}</td></tr>
+                <tr><td>Fee Month:</td><td>${fee.month || '-'}</td></tr>
+                <tr><td>Method:</td><td>${fee.paymentMethod || 'Cash'}</td></tr>
+                <tr><td>Status:</td><td>${fee.status || 'Paid'}</td></tr>
+              </table>
+              <div class="sep"></div>
+              <table><tr><td style="font-size:12px;font-weight:900;">TOTAL PAID:</td><td style="font-size:14px;font-weight:900;">Rs. ${Number(fee.amount || 0).toLocaleString('en-PK')}</td></tr></table>
+              <div class="sep"></div>
+              <div class="center" style="font-size:9.5px;">
+                <div style="font-weight:700;">Thank you for your payment!</div>
+                <div style="font-size:8.5px;margin-top:2px;">Computer-generated thermal receipt</div>
+                <div class="sep"></div>
+                <div style="font-size:9px;font-weight:700;">Designed &amp; Developed by Roonjha Developers</div>
+              </div>
+              <script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script>
+            </body></html>`);
+            win.document.close();
+        }
+
         window.addEventListener('DOMContentLoaded', () => {
             loadFees();
+            window.setupTableSearch(document.getElementById('fee-search-input'), document.getElementById('fees-tbody'));
         });
     </script>
 </body>

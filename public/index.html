@@ -5,25 +5,28 @@
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
     <title>Qurtaba School of Excellence Bela - Empowering Future Generations</title>
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet"/>
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="public.css"/>
     <script id="tailwind-config">
         tailwind.config = {
             darkMode: "class",
             theme: {
                 extend: {
                     "colors": {
-                        "primary": "#3525cd",
+                        "primary": "#0b4f30",
+                        "primary-dark": "#073721",
+                        "primary-light": "#e6f4ea",
                         "on-primary": "#ffffff",
-                        "surface": "#fcf8ff",
-                        "on-surface": "#1b1b24",
-                        "surface-container": "#f0ecf9",
-                        "on-surface-variant": "#464555",
-                        "background": "#fcf8ff",
-                        "outline-variant": "#c7c4d8"
+                        "surface": "#ffffff",
+                        "on-surface": "#1f2937",
+                        "surface-container": "#f3f4f6",
+                        "on-surface-variant": "#4b5563",
+                        "background": "#ffffff",
+                        "outline-variant": "#e5e7eb"
                     },
                     "fontFamily": {
-                        "headline": ["Inter", "sans-serif"],
+                        "headline": ["Cinzel", "serif"],
                         "body": ["Inter", "sans-serif"]
                     }
                 }
@@ -32,213 +35,522 @@
     </script>
     <style>
         .material-symbols-outlined {
-          font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
         }
         html { scroll-behavior: smooth; }
         body { font-family: 'Inter', sans-serif; }
+        
+        /* Premium custom utility style overrides */
+        .brand-green {
+            background-color: #0b4f30;
+        }
+        .text-brand-green {
+            color: #0b4f30;
+        }
+        .border-brand-green {
+            borderColor: #0b4f30;
+        }
+        
+        .hero-cinematic {
+            position: relative;
+            min-height: 90vh;
+            min-height: 90dvh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            padding-top: 6rem;
+            padding-bottom: 8rem;
+        }
+        
+        .hero-cinematic-bg {
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center 30%;
+            background-repeat: no-repeat;
+            transform: scale(1.02);
+        }
+        .hero-cinematic-bg::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(105deg, rgba(7, 55, 33, 0.94) 0%, rgba(11, 79, 48, 0.8) 45%, rgba(11, 79, 48, 0.5) 100%);
+        }
+        
+        .hero-badge-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.4rem 1rem;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            color: #ffffff;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            backdrop-filter: blur(8px);
+            margin-bottom: 1.5rem;
+        }
     </style>
 </head>
-<body class="bg-background text-on-background antialiased">
-    <nav class="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-8 py-5 bg-white/80 backdrop-blur-md border-b border-outline-variant/30 shadow-sm transition-all duration-300">
+<body class="bg-background text-on-surface antialiased public-site">
+    <!-- Navbar -->
+    <nav class="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-4 sm:px-8 py-4 bg-white/90 backdrop-blur-md border-b border-outline-variant/30 shadow-sm transition-all duration-300">
         <a href="index.html" class="flex items-center gap-3 hover:opacity-90 transition-opacity">
-            <img src="logo.jpg" alt="Logo" width="48" height="48" loading="eager" decoding="async" class="w-12 h-12 object-contain shrink-0 rounded-lg"/>
-            <span class="text-xl font-headline font-black tracking-tight text-primary hidden lg:inline">Qurtaba Academy of Excellence Bela</span>
+            <img src="logo.jpg" alt="Logo" width="40" height="40" loading="eager" decoding="async" class="w-10 h-10 object-contain shrink-0 rounded-lg"/>
+            <div class="flex flex-col text-left leading-tight">
+                <span class="school-name-line1 text-xs font-black tracking-tight text-primary">Qurtaba Academy of</span>
+                <span class="school-name-line2 text-xs font-black tracking-tight text-primary">Excellence Bela</span>
+            </div>
         </a>
-        <div class="hidden md:flex items-center gap-8 lg:gap-10">
-            <a class="text-primary font-bold border-b-2 border-primary pb-1 transition-all" href="index.html">Home</a>
-            <a class="text-on-surface-variant hover:text-primary transition-colors pb-1" href="about.html">About</a>
-            <a class="text-on-surface-variant hover:text-primary transition-colors pb-1" href="programs.html">Programs</a>
-            <a class="text-on-surface-variant hover:text-primary transition-colors pb-1" href="activities.html">Activities</a>
-            <a class="text-on-surface-variant hover:text-primary transition-colors pb-1" href="gallery.html">Gallery</a>
-            <a class="text-on-surface-variant hover:text-primary transition-colors pb-1" href="verification.html">Verification</a>
-            <a class="text-on-surface-variant hover:text-primary transition-colors pb-1" href="contact.html">Contact</a>
+        <div class="hidden md:flex items-center gap-6 lg:gap-8 ml-16 mr-auto">
+            <a class="text-primary font-bold border-b-2 border-primary pb-1 transition-all text-sm" href="index.html">Home</a>
+            <a class="text-on-surface-variant hover:text-primary transition-colors pb-1 text-sm font-medium" href="about.html">About</a>
+            <a class="text-on-surface-variant hover:text-primary transition-colors pb-1 text-sm font-medium" href="programs.html">Programs</a>
+            <a class="text-on-surface-variant hover:text-primary transition-colors pb-1 text-sm font-medium" href="activities.html">Activities</a>
+            <a class="text-on-surface-variant hover:text-primary transition-colors pb-1 text-sm font-medium" href="gallery.html">Gallery</a>
+            <a class="text-on-surface-variant hover:text-primary transition-colors pb-1 text-sm font-medium" href="verification.html">Verification</a>
+            <a class="text-on-surface-variant hover:text-primary transition-colors pb-1 text-sm font-medium" href="contact.html">Contact</a>
         </div>
         <div class="flex items-center gap-3">
-            <button id="theme-toggle" class="p-2.5 text-on-surface-variant hover:bg-primary/10 rounded-full transition-colors">
-                <span class="material-symbols-outlined">dark_mode</span>
+            <a href="student-admission.html" class="hidden sm:inline-block px-5 py-2.5 rounded-xl bg-primary-light text-primary font-bold hover:bg-primary/20 transition-all text-center text-sm border border-transparent">Apply Now</a>
+            <button onclick="window.location='login.html'" class="px-5 py-2.5 rounded-xl bg-primary text-on-primary font-bold hover:shadow-lg hover:shadow-primary/30 hover:opacity-95 transition-all text-center text-sm border border-transparent">Dashboard</button>
+            <button id="public-menu-btn" type="button" class="md:hidden p-2 text-on-surface-variant hover:bg-primary/10 rounded-full transition-colors shrink-0" aria-label="Open navigation menu">
+                <span class="material-symbols-outlined text-[28px]">menu</span>
             </button>
-            <div class="h-6 w-px bg-outline-variant/30 mx-1"></div>
-            <a href="student-admission.html" class="hidden sm:block px-5 py-2.5 rounded-xl bg-primary/10 text-primary font-bold hover:bg-primary/20 transition-all text-sm">Apply Now</a>
-            <button onclick="window.location='login.html'" class="px-5 py-2.5 rounded-xl bg-primary text-on-primary font-bold hover:shadow-lg hover:shadow-primary/30 hover:opacity-95 transition-all text-sm">Dashboard</button>
         </div>
     </nav>
 
     <!-- Hero Section -->
-    <section class="relative pt-32 pb-20 md:pt-48 md:pb-32 overflow-hidden">
-        <div class="absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-primary/10 via-background to-background"></div>
-        <div class="container mx-auto px-6 relative z-10 max-w-6xl">
-            <div class="flex flex-col lg:flex-row items-center gap-16">
-                <div class="flex-1 text-center lg:text-left space-y-8">
-                    <h1 class="text-5xl md:text-6xl lg:text-7xl font-headline font-black tracking-tight text-on-surface leading-[1.1]">
-                        Shaping the <br class="hidden lg:block"/>
-                        <span class="text-transparent bg-clip-text bg-gradient-to-r from-primary to-indigo-600">Leaders of Tomorrow</span>
-                    </h1>
-                    <p class="text-lg md:text-xl text-on-surface-variant font-body max-w-2xl mx-auto lg:mx-0 leading-relaxed">
-                        Qurtaba School of Excellence Bela provides a nurturing environment where excellence meets character. We are dedicated to providing quality education and fostering holistic development.
+    <section class="hero-cinematic">
+        <div class="hero-cinematic-bg" id="hero-bg" style="background-image: url('heroSection.png');"></div>
+        <p class="hero-watermark public-school-watermark">Qurtaba Academy of Excellence Bela</p>
+        <div class="hero-cinematic-content mt-8">
+            <div class="max-w-3xl">
+                <span class="hero-badge-pill">
+                    <span class="material-symbols-outlined text-[16px]">school</span>
+                    Welcome to Qurtaba Academy of Excellence
+                </span>
+                <h1 class="font-headline font-bold text-4xl sm:text-6xl text-white mb-6 leading-tight drop-shadow-md">
+                    Inspiring Minds,<br/>
+                    <span class="text-emerald-400">Shaping Futures</span>
+                </h1>
+                <p class="text-lg text-white/90 max-w-xl mb-8 leading-relaxed">
+                    Blending academic rigor, leadership character development, and modern technology. Join a community dedicated to launching the leaders of tomorrow.
+                </p>
+                <div class="flex flex-wrap gap-4 mb-8">
+                    <button type="button" onclick="window.location='programs.html'" class="px-6 py-3.5 rounded-xl bg-primary text-white font-bold hover:bg-primary-dark hover:shadow-lg transition-all text-sm inline-flex items-center gap-2">
+                        Explore Programs
+                        <span class="material-symbols-outlined text-[18px]">explore</span>
+                    </button>
+                    <button type="button" onclick="window.location='student-admission.html'" class="px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold border border-white/40 transition-all text-sm inline-flex items-center gap-2 backdrop-blur-md">
+                        Apply Online
+                        <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Feature Cards Overlapping Hero Bottom -->
+    <section class="relative z-10 -mt-20 pb-16 bg-white">
+        <div class="container mx-auto px-6 max-w-6xl">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <!-- Card 1 -->
+                <div class="bg-white p-6 rounded-2xl border border-outline-variant shadow-lg hover:-translate-y-2 transition-all duration-300 group">
+                    <div class="w-12 h-12 rounded-xl bg-primary-light text-primary flex items-center justify-center mb-5 group-hover:scale-110 transition-all">
+                        <span class="material-symbols-outlined text-[24px]">school</span>
+                    </div>
+                    <h3 class="text-lg font-bold mb-2 text-primary">Academic Excellence</h3>
+                    <p class="text-on-surface-variant text-sm leading-relaxed">Rigorous, globally recognized educational standards matching top universities.</p>
+                </div>
+                <!-- Card 2 -->
+                <div class="bg-white p-6 rounded-2xl border border-outline-variant shadow-lg hover:-translate-y-2 transition-all duration-300 group">
+                    <div class="w-12 h-12 rounded-xl bg-primary-light text-primary flex items-center justify-center mb-5 group-hover:scale-110 transition-all">
+                        <span class="material-symbols-outlined text-[24px]">groups</span>
+                    </div>
+                    <h3 class="text-lg font-bold mb-2 text-primary">Vibrant School Life</h3>
+                    <p class="text-on-surface-variant text-sm leading-relaxed">Rich extracurricular student life including sports leagues, debate, and activities.</p>
+                </div>
+                <!-- Card 3 -->
+                <div class="bg-white p-6 rounded-2xl border border-outline-variant shadow-lg hover:-translate-y-2 transition-all duration-300 group">
+                    <div class="w-12 h-12 rounded-xl bg-primary-light text-primary flex items-center justify-center mb-5 group-hover:scale-110 transition-all">
+                        <span class="material-symbols-outlined text-[24px]">science</span>
+                    </div>
+                    <h3 class="text-lg font-bold mb-2 text-primary">Innovation & Learning</h3>
+                    <p class="text-on-surface-variant text-sm leading-relaxed">Equipping students with modern computing, scientific laboratories, and research skills.</p>
+                </div>
+                <!-- Card 4 -->
+                <div class="bg-white p-6 rounded-2xl border border-outline-variant shadow-lg hover:-translate-y-2 transition-all duration-300 group">
+                    <div class="w-12 h-12 rounded-xl bg-primary-light text-primary flex items-center justify-center mb-5 group-hover:scale-110 transition-all">
+                        <span class="material-symbols-outlined text-[24px]">trending_up</span>
+                    </div>
+                    <h3 class="text-lg font-bold mb-2 text-primary">Career Development</h3>
+                    <p class="text-on-surface-variant text-sm leading-relaxed">Proactive guidance supporting graduation pathways to esteemed national institutions.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section class="py-16 bg-gray-50 border-t border-b border-outline-variant/30">
+        <div class="container mx-auto px-6 max-w-6xl">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+                <div class="relative">
+                    <div class="absolute -inset-4 bg-primary-light/50 rounded-2xl -rotate-2"></div>
+                    <img src="about_students.png" alt="Students studying together" class="relative z-10 w-full h-[400px] object-cover rounded-2xl shadow-xl border-4 border-white"/>
+                </div>
+                <div class="space-y-6">
+                    <span class="text-xs font-black tracking-widest text-primary uppercase block">About Qurtaba Academy</span>
+                    <h2 class="font-headline font-bold text-3xl sm:text-4xl text-primary leading-tight">
+                        A Place to Learn,<br/>Grow & Belong
+                    </h2>
+                    <p class="text-on-surface-variant text-sm sm:text-base leading-relaxed">
+                        At Qurtaba Academy of Excellence Bela, we combine academic rigor with moral guidance. Our students cultivate critical thinking, curiosity, and civic responsibility to prepare them for global achievements.
                     </p>
-                    <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-4">
-                        <button onclick="window.location='student-admission.html'" class="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-on-primary font-semibold hover:scale-105 transition-all shadow-lg">
-                            Apply for Admission
-                        </button>
-                        <button onclick="window.location='about.html'" class="w-full sm:w-auto px-8 py-4 rounded-xl bg-white border border-outline-variant/50 text-on-surface font-semibold hover:bg-surface-container transition-all">
-                            Learn More
-                        </button>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="flex items-start gap-3">
+                            <span class="material-symbols-outlined text-primary text-[20px] mt-0.5">check_circle</span>
+                            <div>
+                                <h4 class="font-bold text-sm text-primary">Quality Education</h4>
+                                <p class="text-xs text-on-surface-variant mt-0.5">High standard curriculum.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <span class="material-symbols-outlined text-primary text-[20px] mt-0.5">check_circle</span>
+                            <div>
+                                <h4 class="font-bold text-sm text-primary">Experienced Teachers</h4>
+                                <p class="text-xs text-on-surface-variant mt-0.5">Supportive expert faculty.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <span class="material-symbols-outlined text-primary text-[20px] mt-0.5">check_circle</span>
+                            <div>
+                                <h4 class="font-bold text-sm text-primary">Modern Facilities</h4>
+                                <p class="text-xs text-on-surface-variant mt-0.5">Equipped labs & digital portal.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <span class="material-symbols-outlined text-primary text-[20px] mt-0.5">check_circle</span>
+                            <div>
+                                <h4 class="font-bold text-sm text-primary">Student Support</h4>
+                                <p class="text-xs text-on-surface-variant mt-0.5">Continuous mentorship.</p>
+                            </div>
+                        </div>
                     </div>
-                </div>
-                <div class="flex-1 w-full max-w-xl lg:max-w-none relative">
-                    <div class="relative rounded-2xl bg-white border border-outline-variant/30 shadow-2xl p-2 z-10 overflow-hidden transform md:rotate-2 hover:rotate-0 transition-transform duration-500">
-                        <img alt="School Campus" width="800" height="400" loading="eager" fetchpriority="high" decoding="async" class="rounded-xl w-full h-[400px] object-cover" src="hero.png"/>
-                    </div>
-                    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-gradient-to-tr from-primary/20 to-indigo-100/30 blur-3xl -z-10 rounded-full"></div>
+                    <button type="button" onclick="window.location='about.html'" class="px-5 py-3 rounded-xl bg-primary text-white font-bold hover:bg-primary-dark transition-all text-sm inline-flex items-center gap-2">
+                        Discover More
+                        <span class="material-symbols-outlined text-[18px]">arrow_right_alt</span>
+                    </button>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- Stats Section -->
-    <section class="py-16 border-y border-outline-variant/20 bg-white">
+    <!-- Stats Bar -->
+    <section class="brand-green py-10 text-white">
         <div class="container mx-auto px-6 max-w-6xl">
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
-                <div class="text-center space-y-2">
-                    <p class="text-4xl md:text-5xl font-headline font-black text-primary">15+</p>
-                    <p class="text-sm font-medium text-on-surface-variant uppercase tracking-wider">Years Excellence</p>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center divide-y md:divide-y-0 md:divide-x divide-white/20">
+                <div class="pt-6 md:pt-0">
+                    <p class="text-3xl sm:text-4xl font-black font-headline">20+</p>
+                    <p class="text-xs uppercase tracking-wider text-white/70 mt-1">Academic Programs</p>
                 </div>
-                <div class="text-center space-y-2">
-                    <p class="text-4xl md:text-5xl font-headline font-black text-primary" id="public-stat-students">0+</p>
-                    <p class="text-sm font-medium text-on-surface-variant uppercase tracking-wider">Students</p>
+                <div class="pt-6 md:pt-0">
+                    <p class="text-3xl sm:text-4xl font-black font-headline" id="public-stat-students-2">0+</p>
+                    <p class="text-xs uppercase tracking-wider text-white/70 mt-1">Students Enrolled</p>
                 </div>
-                <div class="text-center space-y-2">
-                    <p class="text-4xl md:text-5xl font-headline font-black text-primary" id="public-stat-teachers">0+</p>
-                    <p class="text-sm font-medium text-on-surface-variant uppercase tracking-wider">Expert Teachers</p>
+                <div class="pt-6 md:pt-0">
+                    <p class="text-3xl sm:text-4xl font-black font-headline" id="public-stat-teachers-2">0+</p>
+                    <p class="text-xs uppercase tracking-wider text-white/70 mt-1">Expert Faculty</p>
                 </div>
-                <div class="text-center space-y-2">
-                    <p class="text-4xl md:text-5xl font-headline font-black text-primary">100%</p>
-                    <p class="text-sm font-medium text-on-surface-variant uppercase tracking-wider">Result Rate</p>
+                <div class="pt-6 md:pt-0">
+                    <p class="text-3xl sm:text-4xl font-black font-headline">15+</p>
+                    <p class="text-xs uppercase tracking-wider text-white/70 mt-1">Years of Excellence</p>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- Features Section -->
-    <section class="py-24 bg-background">
+    <!-- Programs/Classes Section -->
+    <section class="py-16 bg-white">
         <div class="container mx-auto px-6 max-w-6xl">
-            <div class="text-center mb-16 space-y-4 max-w-2xl mx-auto">
-                <h2 class="text-3xl md:text-4xl font-headline font-black text-on-surface tracking-tight">Why Choose Qurtaba School of Excellence Bela?</h2>
-                <p class="text-lg text-on-surface-variant">We offer a unique blend of traditional values and modern educational techniques.</p>
+            <div class="text-center mb-12">
+                <span class="text-xs font-black tracking-widest text-primary uppercase">Find Your Path</span>
+                <h2 class="font-headline font-bold text-3xl sm:text-4xl text-primary mt-2">Explore Our Programs</h2>
+                <p class="text-on-surface-variant text-sm mt-3 max-w-xl mx-auto">Providing a supportive yet academically rigorous pathway structured for your child's age group.</p>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-                <div class="bg-white p-8 rounded-2xl border border-outline-variant/30 shadow-sm hover:shadow-md transition-all">
-                    <div class="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-6">
-                        <span class="material-symbols-outlined">school</span>
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-6">
+                <!-- Program 1 -->
+                <div class="bg-gray-50 rounded-2xl overflow-hidden shadow-sm border border-outline-variant/60 flex flex-col hover:shadow-md transition-all duration-300">
+                    <img src="https://images.unsplash.com/photo-1503676260728-1c00da094a02?auto=format&fit=crop&q=80&w=600" alt="Primary" class="h-36 w-full object-cover"/>
+                    <div class="p-5 flex-grow flex flex-col justify-between">
+                        <div>
+                            <h4 class="font-bold text-primary text-base mb-1">Primary School</h4>
+                            <p class="text-on-surface-variant text-xs leading-relaxed">Laying basic foundations in languages, mathematics, and ethics.</p>
+                        </div>
+                        <a href="programs.html" class="inline-flex items-center gap-1 text-primary hover:text-primary-dark text-xs font-bold mt-4">
+                            Details <span class="material-symbols-outlined text-[16px]">arrow_right_alt</span>
+                        </a>
                     </div>
-                    <h3 class="text-xl font-bold mb-4">Quality Education</h3>
-                    <p class="text-on-surface-variant text-sm leading-relaxed">Our curriculum is designed to challenge students and prepare them for global opportunities.</p>
                 </div>
-                <div class="bg-white p-8 rounded-2xl border border-outline-variant/30 shadow-sm hover:shadow-md transition-all">
-                    <div class="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-6">
-                        <span class="material-symbols-outlined">groups</span>
+                <!-- Program 2 -->
+                <div class="bg-gray-50 rounded-2xl overflow-hidden shadow-sm border border-outline-variant/60 flex flex-col hover:shadow-md transition-all duration-300">
+                    <img src="https://images.unsplash.com/photo-1577891721396-227bb2425022?auto=format&fit=crop&q=80&w=600" alt="Middle" class="h-36 w-full object-cover"/>
+                    <div class="p-5 flex-grow flex flex-col justify-between">
+                        <div>
+                            <h4 class="font-bold text-primary text-base mb-1">Middle School</h4>
+                            <p class="text-on-surface-variant text-xs leading-relaxed">Transitioning into critical analyses, secondary languages, and sciences.</p>
+                        </div>
+                        <a href="programs.html" class="inline-flex items-center gap-1 text-primary hover:text-primary-dark text-xs font-bold mt-4">
+                            Details <span class="material-symbols-outlined text-[16px]">arrow_right_alt</span>
+                        </a>
                     </div>
-                    <h3 class="text-xl font-bold mb-4">Expert Faculty</h3>
-                    <p class="text-on-surface-variant text-sm leading-relaxed">Our teachers are highly qualified professionals dedicated to student success.</p>
                 </div>
-                <div class="bg-white p-8 rounded-2xl border border-outline-variant/30 shadow-sm hover:shadow-md transition-all">
-                    <div class="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-6">
-                        <span class="material-symbols-outlined">sports_soccer</span>
+                <!-- Program 3 -->
+                <div class="bg-gray-50 rounded-2xl overflow-hidden shadow-sm border border-outline-variant/60 flex flex-col hover:shadow-md transition-all duration-300">
+                    <img src="https://images.unsplash.com/photo-1427504494785-3a9ca7044f45?auto=format&fit=crop&q=80&w=600" alt="Secondary" class="h-36 w-full object-cover"/>
+                    <div class="p-5 flex-grow flex flex-col justify-between">
+                        <div>
+                            <h4 class="font-bold text-primary text-base mb-1">Secondary</h4>
+                            <p class="text-on-surface-variant text-xs leading-relaxed">Focusing on board examination excellence, ethics, and career prep.</p>
+                        </div>
+                        <a href="programs.html" class="inline-flex items-center gap-1 text-primary hover:text-primary-dark text-xs font-bold mt-4">
+                            Details <span class="material-symbols-outlined text-[16px]">arrow_right_alt</span>
+                        </a>
                     </div>
-                    <h3 class="text-xl font-bold mb-4">Extra-Curricular</h3>
-                    <p class="text-on-surface-variant text-sm leading-relaxed">We believe in holistic development through sports, arts, and various clubs.</p>
                 </div>
+                <!-- Program 4 -->
+                <div class="bg-gray-50 rounded-2xl overflow-hidden shadow-sm border border-outline-variant/60 flex flex-col hover:shadow-md transition-all duration-300">
+                    <img src="https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&q=80&w=600" alt="Science" class="h-36 w-full object-cover"/>
+                    <div class="p-5 flex-grow flex flex-col justify-between">
+                        <div>
+                            <h4 class="font-bold text-primary text-base mb-1">Science Stream</h4>
+                            <p class="text-on-surface-variant text-xs leading-relaxed">Pre-Engineering & Pre-Medical board courses with practical laboratory experience.</p>
+                        </div>
+                        <a href="programs.html" class="inline-flex items-center gap-1 text-primary hover:text-primary-dark text-xs font-bold mt-4">
+                            Details <span class="material-symbols-outlined text-[16px]">arrow_right_alt</span>
+                        </a>
+                    </div>
+                </div>
+                <!-- Program 5 -->
+                <div class="bg-gray-50 rounded-2xl overflow-hidden shadow-sm border border-outline-variant/60 flex flex-col hover:shadow-md transition-all duration-300">
+                    <img src="https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&q=80&w=600" alt="Computer" class="h-36 w-full object-cover"/>
+                    <div class="p-5 flex-grow flex flex-col justify-between">
+                        <div>
+                            <h4 class="font-bold text-primary text-base mb-1">Computer IT</h4>
+                            <p class="text-on-surface-variant text-xs leading-relaxed">Software, algorithms, digital literacy, and basic database management courses.</p>
+                        </div>
+                        <a href="programs.html" class="inline-flex items-center gap-1 text-primary hover:text-primary-dark text-xs font-bold mt-4">
+                            Details <span class="material-symbols-outlined text-[16px]">arrow_right_alt</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Admission CTA Section -->
+    <section class="container mx-auto px-6 max-w-6xl my-12">
+        <div class="relative rounded-3xl overflow-hidden bg-primary shadow-xl">
+            <!-- Background Image overlay -->
+            <div class="absolute inset-0 bg-cover bg-center mix-blend-multiply opacity-25" style="background-image: url('campus_admissions.png');"></div>
+            <div class="relative z-10 px-8 py-16 sm:px-16 sm:py-20 flex flex-col md:flex-row items-center justify-between gap-8 text-white">
+                <div class="max-w-xl">
+                    <span class="text-xs font-black tracking-widest text-emerald-300 uppercase">Admissions Open</span>
+                    <h2 class="font-headline font-bold text-3xl sm:text-4xl mt-2 leading-tight">Join Qurtaba Academy Today</h2>
+                    <p class="text-white/80 text-sm sm:text-base mt-4">Applications for the next academic term are now open. Secure your child's seat in Pakistan's premium center of excellence.</p>
+                </div>
+                <button type="button" onclick="window.location='student-admission.html'" class="px-6 py-4 rounded-xl bg-white hover:bg-gray-100 text-primary font-bold text-sm shadow-lg shrink-0 transition-all inline-flex items-center gap-2">
+                    Apply Online Now
+                    <span class="material-symbols-outlined text-[18px]">how_to_reg</span>
+                </button>
             </div>
         </div>
     </section>
 
     <!-- Campus Life & Activities Section -->
-    <section class="py-24 bg-surface-container/20 border-t border-outline-variant/20">
+    <section class="py-16 bg-gray-50 border-t border-outline-variant/30">
         <div class="container mx-auto px-6 max-w-6xl">
-            <div class="text-center mb-16 space-y-4 max-w-2xl mx-auto">
-                <div class="inline-flex items-center gap-2 px-3 py-1 bg-primary/10 text-primary rounded-full text-xs font-bold uppercase tracking-wider">
-                    <span class="material-symbols-outlined text-[14px]">local_activity</span>
-                    Campus Life
-                </div>
-                <h2 class="text-3xl md:text-4xl font-headline font-black text-on-surface tracking-tight">Vibrant Student Activities</h2>
-                <p class="text-lg text-on-surface-variant">Explore the diverse opportunities and active student life at Qurtaba Academy.</p>
-            </div>
-            
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-                <!-- Category 1 -->
-                <div class="bg-white p-6 rounded-2xl border border-outline-variant/30 shadow-sm flex flex-col justify-between hover:shadow-md transition-all">
-                    <div>
-                        <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center mb-6">
-                            <span class="material-symbols-outlined text-[24px]">home</span>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+                <div class="space-y-6">
+                    <span class="text-xs font-black tracking-widest text-primary uppercase block">Campus Life</span>
+                    <h2 class="font-headline font-bold text-3xl text-primary leading-tight">Beyond The Classroom</h2>
+                    <p class="text-on-surface-variant text-sm leading-relaxed">
+                        We design immersive extracurricular systems that help students discover unique talents, improve teamwork, and develop character outside formal lectures.
+                    </p>
+                    <div class="space-y-4">
+                        <div class="flex items-start gap-4">
+                            <div class="w-10 h-10 rounded-xl bg-primary-light text-primary flex items-center justify-center shrink-0">
+                                <span class="material-symbols-outlined text-[20px]">home</span>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-sm text-primary">Student Clubs</h4>
+                                <p class="text-xs text-on-surface-variant mt-0.5">Debate societies, computing guilds, arts & crafts, and national culture panels.</p>
+                            </div>
                         </div>
-                        <h3 class="text-lg font-bold mb-3 text-on-surface">School Houses</h3>
-                        <p class="text-on-surface-variant text-sm leading-relaxed mb-6">Inter-house leagues, champion updates, and team leadership developments.</p>
-                    </div>
-                    <a href="activities.html?filter=School Houses" class="inline-flex items-center gap-2 text-primary font-bold text-sm hover:gap-3 transition-all">
-                        View All
-                        <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
-                    </a>
-                </div>
-
-                <!-- Category 2 -->
-                <div class="bg-white p-6 rounded-2xl border border-outline-variant/30 shadow-sm flex flex-col justify-between hover:shadow-md transition-all">
-                    <div>
-                        <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-6">
-                            <span class="material-symbols-outlined text-[24px]">sports_soccer</span>
+                        <div class="flex items-start gap-4">
+                            <div class="w-10 h-10 rounded-xl bg-primary-light text-primary flex items-center justify-center shrink-0">
+                                <span class="material-symbols-outlined text-[20px]">sports_soccer</span>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-sm text-primary">Athletic Leagues</h4>
+                                <p class="text-xs text-on-surface-variant mt-0.5">Cricket house matches, inter-school football, athletics competitions, and track championships.</p>
+                            </div>
                         </div>
-                        <h3 class="text-lg font-bold mb-3 text-on-surface">Sports & Athletics</h3>
-                        <p class="text-on-surface-variant text-sm leading-relaxed mb-6">Cricket championships, football tournaments, track events, and athletics.</p>
-                    </div>
-                    <a href="activities.html?filter=Sports" class="inline-flex items-center gap-2 text-primary font-bold text-sm hover:gap-3 transition-all">
-                        View All
-                        <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
-                    </a>
-                </div>
-
-                <!-- Category 3 -->
-                <div class="bg-white p-6 rounded-2xl border border-outline-variant/30 shadow-sm flex flex-col justify-between hover:shadow-md transition-all">
-                    <div>
-                        <div class="w-12 h-12 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center mb-6">
-                            <span class="material-symbols-outlined text-[24px]">celebration</span>
+                        <div class="flex items-start gap-4">
+                            <div class="w-10 h-10 rounded-xl bg-primary-light text-primary flex items-center justify-center shrink-0">
+                                <span class="material-symbols-outlined text-[20px]">celebration</span>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-sm text-primary">Events & Fests</h4>
+                                <p class="text-xs text-on-surface-variant mt-0.5">Science exhibitions, national days fests, annual award distributions, and national dinners.</p>
+                            </div>
                         </div>
-                        <h3 class="text-lg font-bold mb-3 text-on-surface">Events & Functions</h3>
-                        <p class="text-on-surface-variant text-sm leading-relaxed mb-6">Science fairs, annual prize distribution, festivals, and national events.</p>
                     </div>
-                    <a href="activities.html?filter=Events" class="inline-flex items-center gap-2 text-primary font-bold text-sm hover:gap-3 transition-all">
-                        View All
-                        <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
-                    </a>
                 </div>
-
-                <!-- Category 4 -->
-                <div class="bg-white p-6 rounded-2xl border border-outline-variant/30 shadow-sm flex flex-col justify-between hover:shadow-md transition-all">
-                    <div>
-                        <div class="w-12 h-12 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center mb-6">
-                            <span class="material-symbols-outlined text-[24px]">theater_comedy</span>
-                        </div>
-                        <h3 class="text-lg font-bold mb-3 text-on-surface">Extra Curricular</h3>
-                        <p class="text-on-surface-variant text-sm leading-relaxed mb-6">Debate competitions, arts & crafts festivals, and student clubs.</p>
-                    </div>
-                    <a href="activities.html?filter=Extra Curricular Activities" class="inline-flex items-center gap-2 text-primary font-bold text-sm hover:gap-3 transition-all">
-                        View All
-                        <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
-                    </a>
+                <div class="relative">
+                    <div class="absolute -inset-4 bg-primary-light/50 rounded-2xl rotate-2"></div>
+                    <img src="campus_life.png" alt="Campus life" class="relative z-10 w-full h-[400px] object-cover rounded-2xl shadow-xl border-4 border-white"/>
                 </div>
             </div>
-            
-            <!-- Latest Highlights Sub-Section -->
-            <div class="mt-20">
-                <div class="flex justify-between items-end mb-8">
-                    <h3 class="text-2xl font-headline font-bold text-on-surface">Recent Activity Highlights</h3>
-                    <a href="activities.html" class="text-primary font-bold text-sm hover:underline flex items-center gap-1">
-                        Explore All Activities
-                        <span class="material-symbols-outlined text-[16px]">chevron_right</span>
-                    </a>
+        </div>
+    </section>
+
+    <!-- News & Events Section -->
+    <section class="py-16 bg-white">
+        <div class="container mx-auto px-6 max-w-6xl">
+            <div class="flex justify-between items-end mb-12">
+                <div>
+                    <span class="text-xs font-black tracking-widest text-primary uppercase">Stay Updated</span>
+                    <h2 class="font-headline font-bold text-3xl text-primary mt-1">News & Recent Highlights</h2>
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-8" id="recent-activities-grid">
-                    <!-- Loaded dynamically -->
-                    <div class="col-span-full text-center py-6 text-on-surface-variant">
-                        <p class="text-sm">Loading recent highlights...</p>
+                <a href="activities.html" class="inline-flex items-center gap-1 text-primary hover:text-primary-dark font-bold text-sm">
+                    View All News
+                    <span class="material-symbols-outlined text-[18px]">arrow_right_alt</span>
+                </a>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8" id="recent-activities-grid">
+                <!-- Dynamic activities loaded by public.js script -->
+                <div class="col-span-full text-center py-6 text-on-surface-variant">
+                    <p class="text-sm">Loading recent highlights...</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Testimonials Section -->
+    <section class="py-16 bg-gray-50 border-t border-b border-outline-variant/30">
+        <div class="container mx-auto px-6 max-w-6xl">
+            <div class="text-center mb-12">
+                <span class="text-xs font-black tracking-widest text-primary uppercase">Testimonials</span>
+                <h2 class="font-headline font-bold text-3xl text-primary mt-2">Voices of Our Community</h2>
+                <p class="text-on-surface-variant text-sm mt-3 max-w-xl mx-auto">Read reflections from parents and students experiencing the educational support at Qurtaba Academy.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Testimonial 1 -->
+                <div class="bg-white p-8 rounded-2xl border border-outline-variant shadow-sm flex flex-col justify-between">
+                    <p class="text-on-surface-variant text-sm leading-relaxed italic">"Qurtaba Academy gave my children not just high academic scores, but built their character and sense of civic responsibility. The digital portal also keeps us updated daily."</p>
+                    <div class="flex items-center gap-4 mt-6">
+                        <div class="w-11 h-11 rounded-full bg-primary-light text-primary flex items-center justify-center font-bold text-sm">MA</div>
+                        <div>
+                            <h4 class="font-bold text-sm text-primary">Muhammad Ali</h4>
+                            <p class="text-[10px] text-on-surface-variant">Parent of Grade 9 Student</p>
+                        </div>
+                    </div>
+                </div>
+                <!-- Testimonial 2 -->
+                <div class="bg-white p-8 rounded-2xl border border-outline-variant shadow-sm flex flex-col justify-between">
+                    <p class="text-on-surface-variant text-sm leading-relaxed italic">"The scientific lab practicals and coding classes are world-class. Teachers actually give personal mentorship and encourage us to build real projects."</p>
+                    <div class="flex items-center gap-4 mt-6">
+                        <div class="w-11 h-11 rounded-full bg-primary-light text-primary flex items-center justify-center font-bold text-sm">SQ</div>
+                        <div>
+                            <h4 class="font-bold text-sm text-primary">Sameer Qasim</h4>
+                            <p class="text-[10px] text-on-surface-variant">Student, Grade 10</p>
+                        </div>
+                    </div>
+                </div>
+                <!-- Testimonial 3 -->
+                <div class="bg-white p-8 rounded-2xl border border-outline-variant shadow-sm flex flex-col justify-between">
+                    <p class="text-on-surface-variant text-sm leading-relaxed italic">"As a faculty member, the environment Qurtaba offers to structure curriculum, monitor attendance, and analyze student growth is highly modern and satisfying."</p>
+                    <div class="flex items-center gap-4 mt-6">
+                        <div class="w-11 h-11 rounded-full bg-primary-light text-primary flex items-center justify-center font-bold text-sm">TN</div>
+                        <div>
+                            <h4 class="font-bold text-sm text-primary">Tahira Niaz</h4>
+                            <p class="text-[10px] text-on-surface-variant">Science Instructor</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Search & Quick Access Section -->
+    <section class="container mx-auto px-6 max-w-6xl my-16">
+        <div class="brand-green rounded-3xl p-8 sm:p-12 text-white shadow-xl">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-12">
+                <!-- Search Programs Form -->
+                <div>
+                    <h3 class="font-headline font-bold text-2xl mb-6">Search Programs & Courses</h3>
+                    <form class="space-y-4" onsubmit="event.preventDefault(); window.location='programs.html';">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs uppercase tracking-wider text-white/70 mb-1.5 font-bold">Select Level</label>
+                                <select class="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-white/40">
+                                    <option class="text-on-surface" value="">All Levels</option>
+                                    <option class="text-on-surface" value="primary">Primary</option>
+                                    <option class="text-on-surface" value="middle">Middle</option>
+                                    <option class="text-on-surface" value="secondary">Secondary</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs uppercase tracking-wider text-white/70 mb-1.5 font-bold">Select Category</label>
+                                <select class="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-white/40">
+                                    <option class="text-on-surface" value="">All Categories</option>
+                                    <option class="text-on-surface" value="science">Sciences</option>
+                                    <option class="text-on-surface" value="it">Computer IT</option>
+                                    <option class="text-on-surface" value="arts">Arts & Ethics</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs uppercase tracking-wider text-white/70 mb-1.5 font-bold">Search Keyword</label>
+                            <input type="text" placeholder="e.g. Physics, Coding..." class="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-sm text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-white/40"/>
+                        </div>
+                        <button type="submit" class="w-full py-3.5 rounded-xl bg-white hover:bg-gray-100 text-primary font-bold text-sm shadow-md transition-all">
+                            Search Now
+                        </button>
+                    </form>
+                </div>
+                <!-- Quick Access Links Grid -->
+                <div class="flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-headline font-bold text-2xl mb-6">Quick Access Portals</h3>
+                        <div class="grid grid-cols-2 gap-4">
+                            <a href="login.html" class="bg-white/5 border border-white/10 rounded-2xl p-5 hover:bg-white/10 transition-all flex flex-col items-center text-center">
+                                <span class="material-symbols-outlined text-[28px] text-emerald-300">school</span>
+                                <span class="font-bold text-sm mt-3">Student Portal</span>
+                                <span class="text-[10px] text-white/60 mt-1">Logs & Results</span>
+                            </a>
+                            <a href="login.html" class="bg-white/5 border border-white/10 rounded-2xl p-5 hover:bg-white/10 transition-all flex flex-col items-center text-center">
+                                <span class="material-symbols-outlined text-[28px] text-emerald-300">co_present</span>
+                                <span class="font-bold text-sm mt-3">Teacher Portal</span>
+                                <span class="text-[10px] text-white/60 mt-1">Marks & Attendances</span>
+                            </a>
+                            <a href="verification.html" class="bg-white/5 border border-white/10 rounded-2xl p-5 hover:bg-white/10 transition-all flex flex-col items-center text-center">
+                                <span class="material-symbols-outlined text-[28px] text-emerald-300">workspace_premium</span>
+                                <span class="font-bold text-sm mt-3">Registry Verification</span>
+                                <span class="text-[10px] text-white/60 mt-1">Check Student ID</span>
+                            </a>
+                            <a href="contact.html" class="bg-white/5 border border-white/10 rounded-2xl p-5 hover:bg-white/10 transition-all flex flex-col items-center text-center">
+                                <span class="material-symbols-outlined text-[28px] text-emerald-300">mail</span>
+                                <span class="font-bold text-sm mt-3">Contact Desk</span>
+                                <span class="text-[10px] text-white/60 mt-1">Get in Touch</span>
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -246,60 +558,75 @@
     </section>
 
     <!-- Footer -->
-    <footer class="bg-white border-t border-outline-variant/20 py-16">
-        <div class="container mx-auto px-6 max-w-6xl grid grid-cols-1 md:grid-cols-4 gap-12">
+    <footer class="public-footer bg-slate-950 text-white pt-16 pb-12 border-t border-white/10">
+        <div class="container mx-auto px-6 max-w-6xl grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
             <div class="space-y-4">
                 <div class="flex items-center gap-2">
-                    <img src="logo.jpg" alt="Logo" class="w-8 h-8 object-contain rounded"/>
-                    <span class="font-headline font-bold text-lg text-on-surface">Qurtaba Academy of Excellence Bela</span>
+                    <img src="logo.jpg" alt="Logo" class="w-10 h-10 object-contain rounded-lg bg-white/10 p-1"/>
+                    <span class="footer-brand school-name-lbl font-headline font-bold text-base tracking-tight text-white block">Qurtaba Academy</span>
                 </div>
-                <p class="text-on-surface-variant text-sm">Empowering minds, building character, and shaping the future since 2009.</p>
+                <p class="text-sm text-white/70 leading-relaxed">Empowering minds, building character, and shaping the future of Bela since 2009.</p>
+                <div class="flex gap-4 pt-2">
+                    <a href="#" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center hover:bg-primary transition-all text-white"><span class="material-symbols-outlined text-[18px]">public</span></a>
+                    <a href="#" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center hover:bg-primary transition-all text-white"><span class="material-symbols-outlined text-[18px]">share</span></a>
+                    <a href="#" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center hover:bg-primary transition-all text-white"><span class="material-symbols-outlined text-[18px]">alternate_email</span></a>
+                </div>
             </div>
             <div class="flex flex-col space-y-3">
-                <h4 class="font-bold text-on-surface">Quick Links</h4>
-                <a class="text-on-surface-variant hover:text-primary text-sm" href="about.html">About Us</a>
-                <a class="text-on-surface-variant hover:text-primary text-sm" href="programs.html">Programs</a>
-                <a class="text-on-surface-variant hover:text-primary text-sm" href="activities.html">Activities</a>
-                <a class="text-on-surface-variant hover:text-primary text-sm" href="gallery.html">Gallery</a>
-                <a class="text-on-surface-variant hover:text-primary text-sm" href="contact.html">Contact</a>
+                <h4 class="font-bold text-sm uppercase tracking-wider text-emerald-400">Explore</h4>
+                <a href="about.html" class="text-sm text-white/70 hover:text-white transition-colors">About Us</a>
+                <a href="programs.html" class="text-sm text-white/70 hover:text-white transition-colors">Programs</a>
+                <a href="activities.html" class="text-sm text-white/70 hover:text-white transition-colors">Activities & Events</a>
+                <a href="gallery.html" class="text-sm text-white/70 hover:text-white transition-colors">Campus Gallery</a>
             </div>
             <div class="flex flex-col space-y-3">
-                <h4 class="font-bold text-on-surface">Admissions</h4>
-                <a class="text-on-surface-variant hover:text-primary text-sm" href="student-admission.html">Apply Now</a>
-                <a class="text-on-surface-variant hover:text-primary text-sm" href="verification.html">Verify Certificate</a>
-                <a class="text-on-surface-variant hover:text-primary text-sm" href="login.html">Student Portal</a>
+                <h4 class="font-bold text-sm uppercase tracking-wider text-emerald-400">Resources</h4>
+                <a href="student-admission.html" class="text-sm text-white/70 hover:text-white transition-colors">Online Admission</a>
+                <a href="verification.html" class="text-sm text-white/70 hover:text-white transition-colors">Verification Registry</a>
+                <a href="login.html" class="text-sm text-white/70 hover:text-white transition-colors">Student & Faculty Portals</a>
             </div>
             <div class="flex flex-col space-y-3">
-                <h4 class="font-bold text-on-surface">Contact</h4>
-                <p class="text-on-surface-variant text-sm">Qurtaba Academy of excellence bela Near AC Office bela,Lasbela</p>
-                <p class="text-on-surface-variant text-sm">info@qurtabaschoolbela.edu.pk</p>
-                <p class="text-on-surface-variant text-sm">+923312493233</p>
+                <h4 class="font-bold text-sm uppercase tracking-wider text-emerald-400">Contact Info</h4>
+                <p class="text-sm text-white/70 flex items-start gap-2">
+                    <span class="material-symbols-outlined text-[18px] mt-0.5 text-emerald-400">location_on</span>
+                    Near AC Office, Bela, Lasbela, Pakistan
+                </p>
+                <p class="text-sm text-white/70 flex items-start gap-2">
+                    <span class="material-symbols-outlined text-[18px] mt-0.5 text-emerald-400">mail</span>
+                    info@qurtabaschoolbela.edu.pk
+                </p>
+                <p class="text-sm text-white/70 flex items-start gap-2">
+                    <span class="material-symbols-outlined text-[18px] mt-0.5 text-emerald-400">call</span>
+                    +92 331 2493233
+                </p>
             </div>
         </div>
-        <div class="container mx-auto px-6 max-w-6xl mt-12 pt-8 border-t border-outline-variant/10 text-center">
-            <p class="text-on-surface-variant text-xs">© 2026 Qurtaba Academy of Excellence Bela. All rights reserved.</p>
+        <div class="container mx-auto px-6 max-w-6xl pt-8 border-t border-white/10 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-white/50">
+            <p>© 2026 Qurtaba Academy of Excellence Bela. All rights reserved.</p>
+            <p><a href="https://roonjha-developer.vercel.app/" target="_blank" rel="noopener noreferrer" class="text-yellow-400 font-bold hover:text-yellow-300 transition-colors">Designed and Developed by Roonjha Developers</a></p>
         </div>
     </footer>
+
     <script>
-        const toggle = document.getElementById('theme-toggle');
-        const applyTheme = (dark) => {
-            document.documentElement.classList.toggle('dark', dark);
-            toggle.querySelector('span').textContent = dark ? 'light_mode' : 'dark_mode';
-        };
-        const isDark = localStorage.getItem('qurtaba-dark') === 'true';
-        applyTheme(isDark);
-        toggle.addEventListener('click', () => {
-            const nowDark = !document.documentElement.classList.contains('dark');
-            localStorage.setItem('qurtaba-dark', nowDark);
-            applyTheme(nowDark);
-        });
+        (function () {
+            const heroBg = document.getElementById('hero-bg');
+            const fallback = 'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?w=1920&q=85';
+            if (heroBg) {
+                const img = new Image();
+                img.onload = () => { heroBg.style.backgroundImage = "url('heroSection.png')"; };
+                img.onerror = () => { heroBg.style.backgroundImage = `url('${fallback}')`; };
+                img.src = 'heroSection.png';
+            }
+        })();
 
         async function loadPublicStats() {
             try {
                 const res = await fetch('/api/stats');
                 const stats = await res.json();
-                document.getElementById('public-stat-students').textContent = (stats.totalStudents || 0) + '+';
-                document.getElementById('public-stat-teachers').textContent = (stats.totalTeachers || 0) + '+';
+                const s = (stats.totalStudents || 0) + '+';
+                const t = (stats.totalTeachers || 0) + '+';
+                ['public-stat-students', 'public-stat-students-2'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = s; });
+                ['public-stat-teachers', 'public-stat-teachers-2'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = t; });
             } catch(e) {
                 console.error(e);
             }
@@ -331,12 +658,11 @@
                 const DEFAULT_IMAGE = 'https://images.unsplash.com/photo-1588072432836-e10032774350?auto=format&fit=crop&q=80&w=800';
 
                 grid.innerHTML = recent.map(act => {
-                    const colors = categoryColors[act.category] || { bg: 'bg-primary/10', text: 'text-primary', dot: 'bg-primary' };
-                    // Resolve Cloudinary dynamic image optimization using resolveImageUrl if it exists or define a quick fallback
+                    const colors = categoryColors[act.category] || { bg: 'bg-primary-light', text: 'text-primary', dot: 'bg-primary' };
                     const resolveUrl = window.resolveImageUrl || ((url) => url || DEFAULT_IMAGE);
                     const img = resolveUrl(act.image);
                     return `
-                        <div class="bg-white rounded-2xl overflow-hidden border border-outline-variant/30 shadow-sm flex flex-col hover:shadow-md hover:-translate-y-1 transition-all duration-300 group">
+                        <div class="bg-white rounded-2xl overflow-hidden border border-outline-variant/60 shadow-sm flex flex-col hover:shadow-md hover:-translate-y-1 transition-all duration-300 group">
                             <div class="relative overflow-hidden h-48">
                                 <img src="${img}" alt="${act.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" onerror="this.src='${DEFAULT_IMAGE}'"/>
                                 <div class="absolute top-3 left-3">
@@ -347,7 +673,7 @@
                                 </div>
                             </div>
                             <div class="p-6 flex flex-col flex-grow">
-                                <h4 class="font-bold text-on-surface text-base mb-2 leading-tight line-clamp-1" title="${act.title}">${act.title}</h4>
+                                <h4 class="font-bold text-primary text-base mb-2 leading-tight line-clamp-1" title="${act.title}">${act.title}</h4>
                                 <p class="text-on-surface-variant text-xs leading-relaxed line-clamp-2">${act.description || ''}</p>
                             </div>
                         </div>
@@ -363,6 +689,7 @@
             loadRecentActivities();
         });
     </script>
-    <script src="shared.js"></script>
+    <script src="public.js?v=2.2"></script>
+    <script src="shared.js?v=2.2"></script>
 </body>
 </html>

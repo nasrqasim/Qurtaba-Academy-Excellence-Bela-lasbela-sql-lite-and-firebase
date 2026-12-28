@@ -1,66 +1,76 @@
-import { NextResponse } from 'next/server';
-import mongoose from 'mongoose';
-import connectDB from '@/lib/db';
-import { ensureProductionIndexes } from '@/lib/mongodb-indexes';
+﻿import { NextResponse } from 'next/server';
+import { getDb, checkDatabaseIntegrity } from '@/lib/sqlite';
 
-const REQUIRED_COLLECTIONS = [
+export const runtime = 'nodejs';
+
+const TABLES = [
   'users',
   'students',
   'staff',
   'admissions',
   'classes',
+  'subjects',
   'fees',
-  'payrolls',
+  'payroll',
   'notifications',
+  'contact_messages',
   'programs',
   'assignments',
   'expenses',
   'facilities',
+  'activities',
+  'exams',
   'results',
-  'attendances',
-  'systemsettings',
+  'attendance',
+  'timetable',
+  'role_permissions',
+  'system_settings',
+  'sync_queue',
+  'audit_logs',
 ];
 
 export async function GET() {
   try {
-    await connectDB();
-    const connection = mongoose.connection;
-    const db = connection.db;
-
-    if (!db) {
-      return NextResponse.json(
-        { ok: false, message: 'Database connection not ready' },
-        { status: 503 }
-      );
-    }
-
-    await db.admin().ping();
-    await ensureProductionIndexes(connection);
-
-    const existing = await db.listCollections().toArray();
-    const names = new Set(existing.map((c) => c.name));
+    const db = getDb();
+    const integrity = checkDatabaseIntegrity();
 
     const collections: Record<string, { exists: boolean; count: number }> = {};
-    for (const name of REQUIRED_COLLECTIONS) {
-      const exists = names.has(name);
-      let count = 0;
-      if (exists) {
-        count = await db.collection(name).countDocuments();
-      }
-      collections[name] = { exists, count };
+    let totalRecords = 0;
+
+    for (const table of TABLES) {
+      const hasDeletedAt = !['sync_queue', 'audit_logs'].includes(table);
+      const sql = hasDeletedAt
+        ? `SELECT COUNT(*) as c FROM ${table} WHERE deleted_at IS NULL`
+        : `SELECT COUNT(*) as c FROM ${table}`;
+      const row = db.prepare(sql).get() as { c: number };
+      collections[table] = { exists: true, count: row.c };
+      if (hasDeletedAt) totalRecords += row.c;
     }
 
-  // Teachers are stored in the staff collection (Academic department)
-    const teachersCount = await db
-      .collection('staff')
-      .countDocuments({ department: 'Academic' });
+    const teachersCount = (
+      db.prepare(`SELECT COUNT(*) as c FROM staff WHERE department = 'Academic' AND deleted_at IS NULL`).get() as {
+        c: number;
+      }
+    ).c;
+
+    const pendingSync = (
+      db.prepare(`SELECT COUNT(*) as c FROM sync_queue WHERE status = 'pending'`).get() as { c: number }
+    ).c;
+
+    const firebaseConfigured = Boolean(
+      process.env.NEXT_PUBLIC_FIREBASE_API_KEY && process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID
+    );
 
     return NextResponse.json({
-      ok: true,
-      provider: 'MongoDB Atlas',
-      database: db.databaseName,
-      host: connection.host,
+      ok: integrity.ok,
+      provider: 'SQLite (Local Primary)',
+      database: integrity.dbPath,
+      sizeBytes: integrity.sizeBytes,
+      integrity: integrity.result,
+      totalRecords,
       teachersInStaffCollection: teachersCount,
+      pendingSyncCount: pendingSync,
+      firebaseConfigured,
       collections,
       timestamp: new Date().toISOString(),
     });

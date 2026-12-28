@@ -1,41 +1,66 @@
 import { NextResponse } from 'next/server';
-import connectDB from '@/lib/db';
-import Program from '@/models/Program';
-import { buildPaginationMeta, parsePagination } from '@/lib/pagination';
+import { getDb, generateId, nowIso, enqueueSync } from '@/lib/sqlite';
+import { serializeProgram } from '@/lib/serializers';
+
+export const runtime = 'nodejs';
 
 export async function GET(request: Request) {
   try {
-    await connectDB();
+    const db = getDb();
     const { searchParams } = new URL(request.url);
-    const pagination = parsePagination(searchParams, 20, 100);
+    const publicOnly = searchParams.get('public') === 'true';
 
-    if (pagination) {
-      const [programs, total] = await Promise.all([
-        Program.find().sort({ createdAt: -1 }).skip(pagination.skip).limit(pagination.limit).lean(),
-        Program.countDocuments(),
-      ]);
-      return NextResponse.json({
-        data: programs,
-        pagination: buildPaginationMeta(total, pagination.page, pagination.limit),
-      });
-    }
-
-    const programs = await Program.find().sort({ createdAt: -1 }).lean();
-    return NextResponse.json(programs, { status: 200 });
+    const where = publicOnly ? 'deleted_at IS NULL AND show_on_public = 1' : 'deleted_at IS NULL';
+    const rows = db
+      .prepare(`SELECT * FROM programs WHERE ${where} ORDER BY created_at DESC`)
+      .all() as Record<string, any>[];
+    return NextResponse.json(rows.map((r) => serializeProgram(r)), { status: 200 });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to fetch programs';
-    return NextResponse.json({ message }, { status: 500 });
+    return NextResponse.json(
+      { message: error instanceof Error ? error.message : 'Failed to load programs' },
+      { status: 500 }
+    );
   }
 }
 
 export async function POST(request: Request) {
   try {
-    await connectDB();
+    const db = getDb();
     const data = await request.json();
-    const program = await Program.create(data);
-    return NextResponse.json({ message: 'Program created successfully', program }, { status: 201 });
+    if (!data.name) {
+      return NextResponse.json({ message: 'Program name is required' }, { status: 400 });
+    }
+
+    const id = generateId();
+    const ts = nowIso();
+    let created: ReturnType<typeof serializeProgram> = null;
+    const tx = db.transaction(() => {
+      db.prepare(
+        `INSERT INTO programs (id, name, description, duration, fee, image, status, show_on_public, created_at, updated_at, version, sync_status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'pending')`
+      ).run(
+        id,
+        String(data.name).trim(),
+        data.description || null,
+        data.duration || null,
+        data.fee !== undefined && data.fee !== '' ? Number(data.fee) : null,
+        data.image || null,
+        data.status || 'Active',
+        data.showOnPublic === false ? 0 : 1,
+        ts,
+        ts
+      );
+      const row = db.prepare('SELECT * FROM programs WHERE id = ?').get(id) as Record<string, any>;
+      created = serializeProgram(row);
+      enqueueSync(db, 'programs', id, 'upsert', created as Record<string, unknown>, 1);
+    });
+    tx();
+
+    return NextResponse.json({ message: 'Program created', program: created, ...(created || {}) }, { status: 201 });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to create program';
-    return NextResponse.json({ message }, { status: 500 });
+    return NextResponse.json(
+      { message: error instanceof Error ? error.message : 'Failed to create program' },
+      { status: 500 }
+    );
   }
 }

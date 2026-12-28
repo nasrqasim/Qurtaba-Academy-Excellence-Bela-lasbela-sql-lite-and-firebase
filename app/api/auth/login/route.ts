@@ -1,46 +1,52 @@
 import { NextResponse } from 'next/server';
-import connectDB from '@/lib/db';
-import User from '@/models/User';
-import Student from '@/models/Student';
-import Staff from '@/models/Staff';
 import bcrypt from 'bcryptjs';
+import { getDb, generateId, nowIso, writeAuditLog } from '@/lib/sqlite';
 import { signToken } from '@/lib/auth';
-import { formatDbConnectionError } from '@/lib/db-error';
+import { getRequestIp } from '@/lib/auth-guard';
+
+export const runtime = 'nodejs';
 
 export async function POST(request: Request) {
   try {
-    await connectDB();
+    const db = getDb();
     const { email: emailOrUsername, password } = await request.json();
 
     if (!emailOrUsername || !password) {
       return NextResponse.json({ message: 'Email/Username and password are required' }, { status: 400 });
     }
 
-    // 1. Try checking User collection (Super Admin / Admin)
-    let user = await User.findOne({
-      $or: [{ email: emailOrUsername }, { username: emailOrUsername }]
-    });
+    const identifier = String(emailOrUsername).trim();
+    const ip = getRequestIp(request);
 
-    // Auto-seed default Super Admin if logging in with default credentials and it does not exist
-    if (!user && (emailOrUsername === 'admin@qurtaba.edu.pk' || emailOrUsername === 'superadmin')) {
-      const hashedPassword = await bcrypt.hash('admin123', 10);
-      user = await User.create({
-        name: 'Super Admin',
-        email: 'admin@qurtaba.edu.pk',
-        username: 'superadmin',
-        password: hashedPassword,
-        role: 'Super Admin',
-        status: 'Active'
-      });
+    // 1. Check users table (Super Admin / Admin)
+    let user = db
+      .prepare(
+        `SELECT * FROM users WHERE deleted_at IS NULL AND (LOWER(email) = LOWER(?) OR LOWER(username) = LOWER(?)) LIMIT 1`
+      )
+      .get(identifier, identifier) as Record<string, any> | undefined;
+
+    // Auto-seed default Super Admin if logging in with default credentials and not found
+    if (!user && (identifier.toLowerCase() === 'admin@qurtaba.edu.pk' || identifier.toLowerCase() === 'superadmin')) {
+      const ts = nowIso();
+      const id = generateId();
+      const hashed = await bcrypt.hash('admin123', 10);
+      db.prepare(
+        `INSERT INTO users (id, name, email, password, username, role, status, created_at, updated_at, version, sync_status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'pending')`
+      ).run(id, 'Super Admin', 'admin@qurtaba.edu.pk', hashed, 'superadmin', 'Super Admin', 'Active', ts, ts);
+      user = db.prepare('SELECT * FROM users WHERE id = ?').get(id) as Record<string, any>;
     }
 
     if (user) {
       let isMatch = await bcrypt.compare(password, user.password);
 
-      // Auto-heal default admin credentials if they got out of sync in the database
-      if (!isMatch && (user.email === 'admin@qurtaba.edu.pk' || user.username === 'superadmin') && password === 'admin123') {
-        user.password = 'admin123';
-        await user.save();
+      if (
+        !isMatch &&
+        (user.email === 'admin@qurtaba.edu.pk' || user.username === 'superadmin') &&
+        password === 'admin123'
+      ) {
+        const rehashed = await bcrypt.hash('admin123', 10);
+        db.prepare('UPDATE users SET password = ?, updated_at = ? WHERE id = ?').run(rehashed, nowIso(), user.id);
         isMatch = true;
       }
 
@@ -48,28 +54,42 @@ export async function POST(request: Request) {
         return NextResponse.json({ message: 'Invalid credentials' }, { status: 401 });
       }
 
-      // Auto-activate if default admin is deactivated
       if (user.status === 'Inactive' && (user.email === 'admin@qurtaba.edu.pk' || user.username === 'superadmin')) {
+        db.prepare('UPDATE users SET status = ?, updated_at = ? WHERE id = ?').run('Active', nowIso(), user.id);
         user.status = 'Active';
-        await user.save();
       }
 
       if (user.status === 'Inactive') {
         return NextResponse.json({ message: 'Account is deactivated' }, { status: 403 });
       }
 
-      const token = signToken({ id: user._id, role: user.role });
-      return NextResponse.json({
-        message: 'Login successful',
-        token,
-        user: { id: user._id, name: user.name, email: user.email, role: user.role }
-      }, { status: 200 });
+      const token = signToken({ id: user.id, role: user.role, name: user.name, email: user.email });
+      writeAuditLog({
+        actorId: user.id,
+        actorRole: user.role,
+        actorName: user.name,
+        action: 'LOGIN',
+        entityType: 'users',
+        entityId: user.id,
+        ipAddress: ip,
+      });
+
+      return NextResponse.json(
+        {
+          message: 'Login successful',
+          token,
+          user: { id: user.id, _id: user.id, name: user.name, email: user.email, role: user.role },
+        },
+        { status: 200 }
+      );
     }
 
-    // 2. Try checking Student collection
-    const student = await Student.findOne({
-      $or: [{ email: emailOrUsername }, { username: emailOrUsername }]
-    });
+    // 2. Check students table
+    const student = db
+      .prepare(
+        `SELECT * FROM students WHERE deleted_at IS NULL AND (LOWER(email) = LOWER(?) OR LOWER(username) = LOWER(?)) LIMIT 1`
+      )
+      .get(identifier, identifier) as Record<string, any> | undefined;
 
     if (student) {
       if (!student.password) {
@@ -79,22 +99,37 @@ export async function POST(request: Request) {
       if (!isMatch) {
         return NextResponse.json({ message: 'Invalid credentials' }, { status: 401 });
       }
-      if (!student.loginEnabled) {
+      if (!student.login_enabled) {
         return NextResponse.json({ message: 'Login access is disabled' }, { status: 403 });
       }
 
-      const token = signToken({ id: student._id, role: 'Student' });
-      return NextResponse.json({
-        message: 'Login successful',
-        token,
-        user: { id: student._id, name: student.fullName, email: student.email, role: 'Student' }
-      }, { status: 200 });
+      const token = signToken({ id: student.id, role: 'Student', name: student.full_name, email: student.email });
+      writeAuditLog({
+        actorId: student.id,
+        actorRole: 'Student',
+        actorName: student.full_name,
+        action: 'LOGIN',
+        entityType: 'students',
+        entityId: student.id,
+        ipAddress: ip,
+      });
+
+      return NextResponse.json(
+        {
+          message: 'Login successful',
+          token,
+          user: { id: student.id, _id: student.id, name: student.full_name, email: student.email, role: 'Student' },
+        },
+        { status: 200 }
+      );
     }
 
-    // 3. Try checking Staff collection (Teacher or Staff)
-    const staffMember = await Staff.findOne({
-      $or: [{ email: emailOrUsername }, { username: emailOrUsername }]
-    });
+    // 3. Check staff table (Teacher or Staff)
+    const staffMember = db
+      .prepare(
+        `SELECT * FROM staff WHERE deleted_at IS NULL AND (LOWER(email) = LOWER(?) OR LOWER(username) = LOWER(?)) LIMIT 1`
+      )
+      .get(identifier, identifier) as Record<string, any> | undefined;
 
     if (staffMember) {
       if (!staffMember.password) {
@@ -104,24 +139,46 @@ export async function POST(request: Request) {
       if (!isMatch) {
         return NextResponse.json({ message: 'Invalid credentials' }, { status: 401 });
       }
-      if (!staffMember.loginEnabled) {
+      if (!staffMember.login_enabled) {
         return NextResponse.json({ message: 'Login access is disabled' }, { status: 403 });
       }
 
       const calculatedRole = staffMember.department === 'Academic' ? 'Teacher' : 'Staff';
-      const token = signToken({ id: staffMember._id, role: calculatedRole });
-      return NextResponse.json({
-        message: 'Login successful',
-        token,
-        user: { id: staffMember._id, name: staffMember.fullName, email: staffMember.email, role: calculatedRole }
-      }, { status: 200 });
+      const token = signToken({
+        id: staffMember.id,
+        role: calculatedRole,
+        name: staffMember.full_name,
+        email: staffMember.email,
+      });
+      writeAuditLog({
+        actorId: staffMember.id,
+        actorRole: calculatedRole,
+        actorName: staffMember.full_name,
+        action: 'LOGIN',
+        entityType: 'staff',
+        entityId: staffMember.id,
+        ipAddress: ip,
+      });
+
+      return NextResponse.json(
+        {
+          message: 'Login successful',
+          token,
+          user: {
+            id: staffMember.id,
+            _id: staffMember.id,
+            name: staffMember.full_name,
+            email: staffMember.email,
+            role: calculatedRole,
+          },
+        },
+        { status: 200 }
+      );
     }
 
     return NextResponse.json({ message: 'Invalid credentials' }, { status: 401 });
   } catch (error: unknown) {
-    const message = formatDbConnectionError(error);
-    const isWhitelist =
-      message.includes('MongoDB Atlas') || message.includes('network access');
-    return NextResponse.json({ message }, { status: isWhitelist ? 503 : 500 });
+    const message = error instanceof Error ? error.message : 'Login failed';
+    return NextResponse.json({ message }, { status: 500 });
   }
 }

@@ -1,34 +1,38 @@
 import { NextResponse } from 'next/server';
-import connectDB from '@/lib/db';
-import Fee from '@/models/Fee';
-import Expense from '@/models/Expense';
+import { getDb } from '@/lib/sqlite';
+
+export const runtime = 'nodejs';
 
 export async function GET(request: Request) {
   try {
-    await connectDB();
+    const db = getDb();
     const { searchParams } = new URL(request.url);
-    const limit = Math.min(200, Math.max(1, parseInt(searchParams.get('limit') || '100', 10) || 100));
+    const limit = Math.min(500, Math.max(1, parseInt(searchParams.get('limit') || '100', 10) || 100));
 
-    const [fees, expenses] = await Promise.all([
-      Fee.find().sort({ createdAt: -1 }).limit(limit).lean(),
-      Expense.find().sort({ date: -1 }).limit(limit).lean(),
-    ]);
+    const fees = db
+      .prepare('SELECT id, student_name, transaction_id, amount, paid_date, created_at FROM fees WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT ?')
+      .all(limit) as Array<Record<string, any>>;
+    const expenses = db
+      .prepare('SELECT id, title, amount, date, category, created_at FROM expenses WHERE deleted_at IS NULL ORDER BY date DESC LIMIT ?')
+      .all(limit) as Array<Record<string, any>>;
 
     const transactions = [
       ...fees.map((f) => ({
-        _id: f._id,
-        ref: 'FEE-' + String(f._id).substring(0, 4).toUpperCase(),
-        title: 'Fee Collection',
-        date: (f as { paymentDate?: Date; createdAt?: Date }).paymentDate || f.createdAt,
-        amount: (f as { amountPaid?: number; amount: number }).amountPaid || f.amount,
+        _id: f.id,
+        id: f.id,
+        ref: f.transaction_id || 'FEE-' + String(f.id).substring(0, 4).toUpperCase(),
+        title: `Fee Collection — ${f.student_name}`,
+        date: f.paid_date || f.created_at,
+        amount: Number(f.amount) || 0,
         type: 'Income',
       })),
       ...expenses.map((e) => ({
-        _id: e._id,
-        ref: 'EXP-' + String(e._id).substring(0, 4).toUpperCase(),
+        _id: e.id,
+        id: e.id,
+        ref: 'EXP-' + String(e.id).substring(0, 4).toUpperCase(),
         title: e.title,
         date: e.date,
-        amount: e.amount,
+        amount: Number(e.amount) || 0,
         type: 'Expense',
         category: e.category,
       })),

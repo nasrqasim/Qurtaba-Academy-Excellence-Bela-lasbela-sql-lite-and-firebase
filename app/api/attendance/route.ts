@@ -1,65 +1,128 @@
 import { NextResponse } from 'next/server';
-import mongoose from 'mongoose';
-import Attendance from '@/models/Attendance';
-import Student from '@/models/Student';
+import { getDb, generateId, nowIso, enqueueSync } from '@/lib/sqlite';
+import { serializeAttendance } from '@/lib/serializers';
+import { buildPaginationMeta, parsePagination } from '@/lib/pagination';
 
-const MONGODB_URI = process.env.MONGODB_URI;
-
-async function connectDB() {
-  if (mongoose.connection.readyState >= 1) return;
-  await mongoose.connect(MONGODB_URI as string);
-}
+export const runtime = 'nodejs';
 
 export async function GET(req: Request) {
   try {
-    await connectDB();
-    const url = new URL(req.url);
-    const dateQuery = url.searchParams.get('date');
-    const classQuery = url.searchParams.get('class');
-    
-    let filter: any = {};
+    const db = getDb();
+    const { searchParams } = new URL(req.url);
+    const dateQuery = searchParams.get('date')?.trim();
+    const classQuery = searchParams.get('class')?.trim();
+    const studentIdQuery = searchParams.get('studentId')?.trim();
+    const fromDate = searchParams.get('from')?.trim();
+    const toDate = searchParams.get('to')?.trim();
+
+    const conditions: string[] = ['a.deleted_at IS NULL'];
+    const params: unknown[] = [];
+
+    if (studentIdQuery) {
+      conditions.push('a.student_id = ?');
+      params.push(studentIdQuery);
+    }
     if (dateQuery) {
-        const start = new Date(dateQuery);
-        start.setHours(0,0,0,0);
-        const end = new Date(dateQuery);
-        end.setHours(23,59,59,999);
-        filter.date = { $gte: start, $lte: end };
+      conditions.push('a.date_key = ?');
+      params.push(dateQuery.slice(0, 10));
+    }
+    if (fromDate) {
+      conditions.push('a.date_key >= ?');
+      params.push(fromDate.slice(0, 10));
+    }
+    if (toDate) {
+      conditions.push('a.date_key <= ?');
+      params.push(toDate.slice(0, 10));
     }
     if (classQuery) {
-        filter.class = classQuery;
+      conditions.push('a.class = ?');
+      params.push(classQuery);
     }
-    
-    const records = await Attendance.find(filter).populate('studentId', 'fullName admissionNumber class section').sort({ createdAt: -1 });
-    return NextResponse.json(records);
-  } catch (error) {
-    return NextResponse.json({ error: 'Failed to fetch attendance' }, { status: 500 });
+
+    const where = conditions.join(' AND ');
+    const baseSelect = `
+      SELECT a.*, s.full_name AS student_full_name, s.admission_number AS student_admission_number,
+             s.class AS student_class, s.section AS student_section
+      FROM attendance a
+      LEFT JOIN students s ON s.id = a.student_id
+      WHERE ${where}
+      ORDER BY a.date DESC
+    `;
+
+    const pagination = parsePagination(searchParams, 50, 200);
+    if (pagination) {
+      const rows = db
+        .prepare(`${baseSelect} LIMIT ? OFFSET ?`)
+        .all(...params, pagination.limit, pagination.skip) as Record<string, any>[];
+      const total = (
+        db.prepare(`SELECT COUNT(*) as c FROM attendance a WHERE ${where}`).get(...params) as { c: number }
+      ).c;
+
+      return NextResponse.json({
+        data: rows.map((r) => serializeAttendance(r)),
+        pagination: buildPaginationMeta(total, pagination.page, pagination.limit),
+      });
+    }
+
+    const rows = db.prepare(`${baseSelect} LIMIT 1000`).all(...params) as Record<string, any>[];
+    return NextResponse.json(rows.map((r) => serializeAttendance(r)));
+  } catch (error: unknown) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Failed to fetch attendance' },
+      { status: 500 }
+    );
   }
 }
 
 export async function POST(req: Request) {
   try {
-    await connectDB();
+    const db = getDb();
     const body = await req.json();
-    
-    if (Array.isArray(body)) {
-       const results = await Promise.all(body.map(async (record) => {
-          const start = new Date(record.date);
-          start.setHours(0,0,0,0);
-          const end = new Date(record.date);
-          end.setHours(23,59,59,999);
-          
-          return await Attendance.findOneAndUpdate(
-             { studentId: record.studentId, date: { $gte: start, $lte: end } },
-             { ...record },
-             { upsert: true, new: true }
-          );
-       }));
-       return NextResponse.json(results);
-    } else {
-        const record = await Attendance.create(body);
-        return NextResponse.json(record);
-    }
-  } catch (error) {
-    return NextResponse.json({ error: 'Failed to save attendance' }, { status: 500 });
+    const records = Array.isArray(body) ? body : [body];
+    const ts = nowIso();
+
+    const saved: Array<ReturnType<typeof serializeAttendance>> = [];
+
+    const tx = db.transaction(() => {
+      for (const rec of records) {
+        if (!rec.studentId || !rec.class || !rec.date || !rec.status) continue;
+        const dateIso = new Date(rec.date).toISOString();
+        const dateKey = dateIso.slice(0, 10);
+
+        const existing = db
+          .prepare('SELECT * FROM attendance WHERE student_id = ? AND date_key = ? AND deleted_at IS NULL')
+          .get(rec.studentId, dateKey) as Record<string, any> | undefined;
+
+        if (existing) {
+          const nextVersion = (Number(existing.version) || 1) + 1;
+          db.prepare(
+            `UPDATE attendance SET class = ?, date = ?, status = ?, remarks = ?, updated_at = ?, version = ?, sync_status = 'pending'
+             WHERE id = ?`
+          ).run(rec.class, dateIso, rec.status, rec.remarks || null, ts, nextVersion, existing.id);
+          const row = db.prepare('SELECT * FROM attendance WHERE id = ?').get(existing.id) as Record<string, any>;
+          const ser = serializeAttendance(row);
+          saved.push(ser);
+          enqueueSync(db, 'attendance', existing.id, 'upsert', ser as Record<string, unknown>, nextVersion);
+        } else {
+          const id = generateId();
+          db.prepare(
+            `INSERT INTO attendance (id, student_id, class, date, date_key, status, remarks, created_at, updated_at, version, sync_status)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'pending')`
+          ).run(id, rec.studentId, rec.class, dateIso, dateKey, rec.status, rec.remarks || null, ts, ts);
+          const row = db.prepare('SELECT * FROM attendance WHERE id = ?').get(id) as Record<string, any>;
+          const ser = serializeAttendance(row);
+          saved.push(ser);
+          enqueueSync(db, 'attendance', id, 'upsert', ser as Record<string, unknown>, 1);
+        }
+      }
+    });
+    tx();
+
+    return NextResponse.json(Array.isArray(body) ? saved : saved[0]);
+  } catch (error: unknown) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Failed to save attendance' },
+      { status: 500 }
+    );
   }
 }

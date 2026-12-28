@@ -36,8 +36,20 @@ yarn-error.log*
 # vercel
 .vercel
 
+# local sqlite database & backups
+/data/*.sqlite*
+/data/backups/
+/scratch/
+
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
 
 .vercel
+
+# local sqlite database & backups
+/data/*.sqlite*
+/data/backups/
+/scratch/
+

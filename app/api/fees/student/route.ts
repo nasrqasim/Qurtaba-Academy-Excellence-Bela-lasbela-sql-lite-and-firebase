@@ -1,35 +1,35 @@
 import { NextResponse } from 'next/server';
-import connectDB from '@/lib/db';
-import Fee from '@/models/Fee';
-import Student from '@/models/Student';
-import { verifyToken } from '@/lib/auth';
+import { getDb } from '@/lib/sqlite';
+import { serializeFee } from '@/lib/serializers';
+import { requireAuth } from '@/lib/auth-guard';
+
+export const runtime = 'nodejs';
 
 export async function GET(request: Request) {
   try {
-    await connectDB();
-    const authHeader = request.headers.get('Authorization');
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
-    }
+    const auth = requireAuth(request, ['Student']);
+    if (auth.error) return auth.error;
 
-    const token = authHeader.split(' ')[1];
-    const decoded = verifyToken(token) as any;
-    if (!decoded || !decoded.id || decoded.role !== 'Student') {
-      return NextResponse.json({ message: 'Invalid session or unauthorized' }, { status: 401 });
-    }
+    const db = getDb();
+    const student = db
+      .prepare('SELECT id, full_name FROM students WHERE id = ? AND deleted_at IS NULL')
+      .get(auth.user.id) as { id: string; full_name: string } | undefined;
 
-    const student = await Student.findById(decoded.id);
     if (!student) {
       return NextResponse.json({ message: 'Student profile not found' }, { status: 404 });
     }
 
-    // Query fees by matching studentName (exact match or case-insensitive)
-    const fees = await Fee.find({
-      studentName: { $regex: new RegExp('^' + student.fullName.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') + '$', 'i') }
-    }).sort({ createdAt: -1 });
+    const rows = db
+      .prepare(
+        `SELECT * FROM fees
+         WHERE deleted_at IS NULL AND (student_id = ? OR LOWER(student_name) = LOWER(?))
+         ORDER BY created_at DESC`
+      )
+      .all(student.id, student.full_name) as Record<string, any>[];
 
-    return NextResponse.json(fees, { status: 200 });
-  } catch (error: any) {
-    return NextResponse.json({ message: error.message }, { status: 500 });
+    return NextResponse.json(rows.map((r) => serializeFee(r)), { status: 200 });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Failed to fetch student fees';
+    return NextResponse.json({ message }, { status: 500 });
   }
 }

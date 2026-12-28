@@ -1,81 +1,68 @@
-# Deploy to nasrofficcial-8156s-projects
+# Deploy to nasrqasim-s-projects (Vercel)
 
-**Target workspace:** https://vercel.com/nasrofficcial-8156s-projects  
-**Project name:** `qurtaba-academy-of-excellence-bela`
+**Dashboard:** [nasrqasim-s-projects](https://vercel.com/nasrqasim-s-projects)  
+**Project:** `qurtaba-academy-of-excellence-bela`
 
-## 1. Log in to the correct Vercel account
+## Production URLs
 
-The CLI must use the **nasrofficcial** account, not any other account.
+| URL | Purpose |
+|-----|---------|
+| https://qurtaba-academy-of-excellence-bela.vercel.app | **Primary** production alias |
+| https://qurtaba-academy-of-excellence-bela-phi.vercel.app | Latest deployment alias |
+| https://qurtaba-academy-of-excellence-bela-nasrqasim-s-projects.vercel.app | Team-scoped alias |
+
+> Vercel uses `*.vercel.app` domains. A suffix like `.school.vercel.app` is not supported unless you add a **custom domain** (e.g. `school.yourdomain.com`) in the Vercel dashboard.
+
+## 1. CLI login
 
 ```powershell
 cd "d:\Qurtaba public school\qurtaba_school_erp"
-npx vercel logout
-npx vercel login
+vercel login
+vercel whoami --scope nasrqasim-s-projects
 ```
 
-Sign in with the email/Google/GitHub linked to **nasrofficcial-8156s-projects**.
-
-Verify:
+## 2. One-command deploy
 
 ```powershell
-npx vercel whoami --scope nasrofficcial-8156s-projects
-npx vercel teams ls
-```
-
-You should see `nasrofficcial-8156s-projects` in the team list.
-
-## 2. MongoDB Atlas — fix “IP isn’t whitelisted” on Sign In
-
-If Sign In shows a connection/whitelist error, Atlas is blocking Vercel and your PC.
-
-1. Go to [MongoDB Atlas](https://cloud.mongodb.com) and sign in.
-2. Select your project → **Network Access** (left sidebar).
-3. Click **+ ADD IP ADDRESS**.
-4. Click **ALLOW ACCESS FROM ANYWHERE** (adds `0.0.0.0/0`).
-5. Confirm → wait 1–2 minutes.
-6. Test: `npm run db:verify` (should print `Atlas connection: OK`).
-7. Redeploy only if you changed env vars; otherwise refresh the site and try Sign In again.
-
-**Default login (after Atlas works):**
-
-- Email: `admin@qurtaba.edu.pk` or username: `superadmin`
-- Password: `admin123`
-
-Docs: [Atlas IP whitelist](https://www.mongodb.com/docs/atlas/security-whitelist/)
-
-## 3. Deploy
-
-```powershell
-.\scripts\deploy-nasrofficcial.ps1
+.\scripts\deploy-nasrqasim.ps1
 ```
 
 Or manually:
 
 ```powershell
 Remove-Item -Recurse -Force .vercel -ErrorAction SilentlyContinue
-npx vercel link --yes --project qurtaba-academy-of-excellence-bela --scope nasrofficcial-8156s-projects
-npx vercel deploy --prod --scope nasrofficcial-8156s-projects --yes
+vercel link --yes --project qurtaba-academy-of-excellence-bela --scope nasrqasim-s-projects
+vercel deploy --prod --scope nasrqasim-s-projects --yes
+vercel alias set <deployment-url> qurtaba-academy-of-excellence-bela.vercel.app --scope nasrqasim-s-projects
 ```
 
-Set these env vars in the Vercel dashboard (or via CLI) for **Production**, **Preview**, and **Development**:
+## 3. Environment variables (Production)
 
-| Variable | Value |
-|----------|--------|
-| `MONGODB_URI` | Your Atlas connection string |
-| `JWT_SECRET` | Strong secret (same as `.env.local`) |
-| `NEXT_PUBLIC_API_URL` | `/api` |
+Set in [Project Settings → Environment Variables](https://vercel.com/nasrqasim-s-projects/qurtaba-academy-of-excellence-bela/settings/environment-variables) or sync from `.env.local`:
 
-## 4. Post-deployment verification
+| Variable | Required |
+|----------|----------|
+| `MONGODB_URI` | Yes |
+| `JWT_SECRET` | Yes |
+| `NEXT_PUBLIC_API_URL` | Yes (`/api`) |
+| `CLOUDINARY_URL` | Optional (uploads) |
+
+## 4. MongoDB Atlas
+
+Allow Vercel serverless IPs: **Network Access → Allow Access from Anywhere** (`0.0.0.0/0`), then wait 1–2 minutes.
+
+## 5. Verify production
 
 ```powershell
-node scripts/production-verify.mjs https://qurtaba-academy-of-excellence-bela.vercel.app
+npm run verify:prod
+curl.exe https://qurtaba-academy-of-excellence-bela.vercel.app/api/health
 ```
 
-Replace the URL with your actual production domain from the Vercel dashboard.
-
-## Default Super Admin (after Atlas is reachable)
+## Default admin login
 
 - Email: `admin@qurtaba.edu.pk` or username: `superadmin`
 - Password: `admin123`
 
-Or run once locally (with Atlas IP allowed): `npm run db:seed`
+## Old account
+
+The previous deployment under `nasrofficcial-8156s-projects` is separate. Remove it from that Vercel account’s dashboard if you no longer need it (this CLI session is linked to **nasrqasim-s-projects** only).

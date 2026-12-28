@@ -29,7 +29,12 @@ const StudentSchema = new mongoose.Schema({
   loginEnabled: { type: Boolean, default: false },
   isVerified: { type: Boolean, default: false },
   verificationId: { type: String, unique: true, sparse: true },
-  verificationDate: { type: Date }
+  verificationDate: { type: Date },
+  verificationStatus: { type: String, enum: ['enrolled', 'graduated'], default: 'enrolled' },
+  passingYear: { type: String },
+  certificateNumber: { type: String, unique: true, sparse: true },
+  verificationRemarks: { type: String },
+  verifiedBy: { type: String }
 }, { timestamps: true });
 
 // Hash password before saving; enable portal login when credentials are set

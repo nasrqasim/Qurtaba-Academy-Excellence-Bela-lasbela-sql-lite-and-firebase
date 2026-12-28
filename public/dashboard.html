@@ -87,11 +87,11 @@
                 </div>
                 <div class="card p-6 stat-card cursor-pointer hover:shadow-lg transition-all" onclick="window.location='accounting.html'">
                     <p class="text-on-surface-variant text-sm font-medium mb-1">Total Revenue</p>
-                    <h3 id="stat-total-revenue" class="text-3xl font-headline font-bold text-on-surface">₨ 0</h3>
+                    <h3 id="stat-total-revenue" class="text-3xl font-headline font-bold text-on-surface">Rs. 0</h3>
                 </div>
                 <div class="card p-6 stat-card cursor-pointer hover:shadow-lg transition-all" onclick="window.location='fees.html'">
                     <p class="text-on-surface-variant text-sm font-medium mb-1">Fee Collections</p>
-                    <h3 id="stat-fee-collections" class="text-3xl font-headline font-bold text-on-surface">₨ 0</h3>
+                    <h3 id="stat-fee-collections" class="text-3xl font-headline font-bold text-on-surface">Rs. 0</h3>
                 </div>
                 <div class="card p-6 stat-card cursor-pointer hover:shadow-lg transition-all" onclick="window.location='notifications.html'">
                     <p class="text-on-surface-variant text-sm font-medium mb-1">Notifications Count</p>
@@ -259,36 +259,119 @@
             </div>
         </main>
     </div>
-    <script src="shared.js"></script>
+    <script src="shared.js?v=2.2"></script>
     <script>
         async function loadRecentActivities() {
             try {
-                const res = await fetch('/api/admissions?limit=5');
-                const admissions = await res.json();
-                renderActivities(admissions);
+                const [admRes, resRes, attRes, asgRes] = await Promise.all([
+                    fetch('/api/admissions?limit=10'),
+                    fetch('/api/results'),
+                    fetch('/api/attendance'),
+                    fetch('/api/assignments')
+                ]);
+
+                const admissions = await admRes.json().catch(() => []);
+                const results = await resRes.json().catch(() => []);
+                const attendance = await attRes.json().catch(() => []);
+                const assignments = await asgRes.json().catch(() => []);
+
+                const activities = [];
+
+                if (Array.isArray(admissions)) {
+                    admissions.forEach(adm => {
+                        activities.push({
+                            type: 'Admission',
+                            icon: 'person_add',
+                            iconBg: 'bg-blue-100 text-blue-700',
+                            title: `New Admission: ${adm.fullName}`,
+                            detail: `${adm.appliedClass} - ${adm.appliedProgram}`,
+                            ref: adm._id.substring(18).toUpperCase(),
+                            date: new Date(adm.appliedDate || adm.createdAt),
+                            status: adm.status || 'Pending',
+                            statusClass: adm.status === 'Approved' ? 'badge-success' : (adm.status === 'Rejected' ? 'badge-error' : 'badge-warning')
+                        });
+                    });
+                }
+
+                if (Array.isArray(results)) {
+                    results.forEach(r => {
+                        activities.push({
+                            type: 'Result',
+                            icon: 'grade',
+                            iconBg: 'bg-purple-100 text-purple-700',
+                            title: `Result Added: ${r.studentId?.fullName || 'Student'}`,
+                            detail: `${r.examId?.name || 'Exam'} - Marks: ${r.marks}/${r.totalMarks}`,
+                            ref: r._id.substring(18).toUpperCase(),
+                            date: new Date(r.createdAt),
+                            status: `Grade ${r.grade}`,
+                            statusClass: 'badge-success bg-emerald-100 text-emerald-800'
+                        });
+                    });
+                }
+
+                if (Array.isArray(attendance)) {
+                    attendance.forEach(att => {
+                        activities.push({
+                            type: 'Attendance',
+                            icon: 'fact_check',
+                            iconBg: 'bg-emerald-100 text-emerald-700',
+                            title: `Attendance Marked: ${att.studentId?.fullName || 'Student'}`,
+                            detail: `Class ${att.class || 'N/A'} - Status: ${att.status}`,
+                            ref: att._id.substring(18).toUpperCase(),
+                            date: new Date(att.date || att.createdAt),
+                            status: att.status || 'Present',
+                            statusClass: att.status === 'Present' ? 'badge-success' : (att.status === 'Absent' ? 'badge-error' : 'badge-warning')
+                        });
+                    });
+                }
+
+                if (Array.isArray(assignments)) {
+                    assignments.forEach(asg => {
+                        activities.push({
+                            type: 'Assignment',
+                            icon: 'add_task',
+                            iconBg: 'bg-indigo-100 text-indigo-700',
+                            title: `Assignment Added: ${asg.title}`,
+                            detail: `Class ${asg.class} - ${asg.subject}`,
+                            ref: asg._id.substring(18).toUpperCase(),
+                            date: new Date(asg.createdAt),
+                            status: 'Published',
+                            statusClass: 'badge-success bg-primary/10 text-primary'
+                        });
+                    });
+                }
+
+                activities.sort((a, b) => b.date - a.date);
+                const topActivities = activities.slice(0, 8);
+                renderActivities(topActivities);
             } catch (e) {
-                console.error(e);
+                console.error('Error loading recent activities:', e);
             }
         }
 
-        function renderActivities(admissions) {
+        function renderActivities(list) {
             const body = document.querySelector('.data-table tbody');
-            body.innerHTML = admissions.map(adm => `
+            if (!body) return;
+            if (list.length === 0) {
+                body.innerHTML = '<tr><td colspan="4" class="text-center py-4 text-on-surface-variant">No recent activities available.</td></tr>';
+                return;
+            }
+            body.innerHTML = list.map(item => `
                 <tr>
                     <td>
                         <div class="flex items-center gap-3">
-                            <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-700">
-                                <span class="material-symbols-outlined text-[16px]">person_add</span>
+                            <div class="w-8 h-8 rounded-full ${item.iconBg} flex items-center justify-center shrink-0">
+                                <span class="material-symbols-outlined text-[16px]">${item.icon}</span>
                             </div>
                             <div>
-                                <p class="font-medium">New Admission: ${adm.fullName}</p>
-                                <p class="text-xs text-on-surface-variant">${adm.appliedClass} - ${adm.appliedProgram}</p>
+                                <p class="font-medium">${item.title}</p>
+                                <p class="text-xs text-on-surface-variant">${item.detail}</p>
                             </div>
                         </div>
                     </td>
-                    <td class="text-on-surface-variant">${adm._id.substring(18).toUpperCase()}</td>
-                    <td class="text-on-surface-variant">${new Date(adm.appliedDate).toLocaleDateString()}</td>
-                    <td><span class="badge-${adm.status === 'Approved' ? 'success' : (adm.status === 'Rejected' ? 'error' : 'warning')} px-2 py-1 rounded-full text-xs font-medium">${adm.status}</span></td>
+                    <td class="text-on-surface-variant font-mono">#${item.ref}</td>
+                    <td class="text-on-surface-variant">${item.date.toLocaleDateString()}</td>
+                    <td><span class="${item.statusClass} px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider">${item.status}</span></td>
                 </tr>
             `).join('');
         }

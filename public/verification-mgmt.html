@@ -63,19 +63,21 @@
             <div class="card p-4 mb-6 flex flex-wrap items-center gap-4">
                 <div class="flex-1 min-w-[240px] relative">
                     <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[20px]">search</span>
-                    <input type="text" id="student-search" placeholder="Search student ID, name or Father name..." class="input-field pl-10" oninput="loadStudents()"/>
+                    <input type="text" id="student-search" placeholder="Search student ID, name, Father name or Verification ID..." class="input-field pl-10" oninput="loadStudents()"/>
                 </div>
                 <select id="class-filter" class="input-field w-auto min-w-[140px]" onchange="loadStudents()">
                     <option value="">All Classes</option>
-                    <option>Class 9</option>
-                    <option>Class 10</option>
-                    <option>Class 11</option>
+                    <!-- dynamically populated -->
                 </select>
                 <select id="verify-filter" class="input-field w-auto min-w-[150px]" onchange="loadStudents()">
                     <option value="">All Verification</option>
                     <option value="true">Verified Only</option>
                     <option value="false">Unverified Only</option>
                 </select>
+                <button onclick="verifyAllUnverified()" class="btn-primary flex items-center gap-2 text-sm whitespace-nowrap" id="btn-verify-all">
+                    <span class="material-symbols-outlined text-[18px]">verified</span>
+                    Verify All Unverified
+                </button>
             </div>
 
             <!-- Table -->
@@ -88,14 +90,15 @@
                                 <th>Name</th>
                                 <th>Father Name</th>
                                 <th>Class</th>
-                                <th>Verification Status</th>
+                                <th>Type</th>
                                 <th>Verification ID</th>
+                                <th>Certificate No.</th>
                                 <th class="text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody id="students-table-body" class="text-sm">
                             <tr>
-                                <td colspan="7" class="text-center py-8 text-on-surface-variant">Loading students database...</td>
+                                <td colspan="9" class="text-center py-8 text-on-surface-variant">Loading students database...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -107,8 +110,61 @@
         </main>
     </div>
 
-    <script src="shared.js"></script>
+    <!-- Verify / Edit Modal -->
+    <div id="verify-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+        <div class="bg-surface-container-lowest rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto border border-outline-variant/30">
+            <div class="p-6 border-b border-outline-variant/20 flex justify-between items-center">
+                <h3 id="verify-modal-title" class="text-lg font-bold text-on-surface">Issue Verification Certificate</h3>
+                <button type="button" onclick="closeVerifyModal()" class="p-2 rounded-full hover:bg-primary/10 text-on-surface-variant" aria-label="Close">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <form id="verify-form" class="p-6 space-y-5" onsubmit="submitVerifyForm(event)">
+                <input type="hidden" id="verify-student-id"/>
+                <input type="hidden" id="verify-modal-mode" value="verify"/>
+                <p id="verify-student-label" class="text-sm font-bold text-primary"></p>
+
+                <div>
+                    <label class="block text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-2">Verification Status *</label>
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <label class="flex items-center gap-2 cursor-pointer px-4 py-3 rounded-xl border border-outline-variant/40 hover:border-primary/40 flex-1">
+                            <input type="radio" name="verificationStatus" value="enrolled" checked class="text-primary"/>
+                            <span class="text-sm font-semibold">Currently Enrolled</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer px-4 py-3 rounded-xl border border-outline-variant/40 hover:border-primary/40 flex-1">
+                            <input type="radio" name="verificationStatus" value="graduated" class="text-primary"/>
+                            <span class="text-sm font-semibold">Passed Out / Graduated</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="verify-passing-year" class="block text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-1">Passing Year <span class="font-normal normal-case">(optional, for graduates)</span></label>
+                    <input type="text" id="verify-passing-year" class="input-field" placeholder="e.g. 2025"/>
+                </div>
+
+                <div>
+                    <label for="verify-cert-number" class="block text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-1">Certificate Number</label>
+                    <input type="text" id="verify-cert-number" class="input-field" placeholder="Auto-generated if left blank"/>
+                </div>
+
+                <div>
+                    <label for="verify-remarks" class="block text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-1">Verification Remarks</label>
+                    <textarea id="verify-remarks" rows="3" class="input-field resize-none" placeholder="Optional notes for registry"></textarea>
+                </div>
+
+                <div class="flex gap-3 pt-2">
+                    <button type="button" onclick="closeVerifyModal()" class="btn-secondary flex-1">Cancel</button>
+                    <button type="submit" id="verify-submit-btn" class="btn-primary flex-1">Issue Certificate</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="shared.js?v=2.2"></script>
     <script>
+        let allStudents = [];
+
         async function loadStudents() {
             const tableBody = document.getElementById('students-table-body');
             try {
@@ -123,10 +179,34 @@
                 const res = await apiFetch('/students?' + params.toString());
                 if (!res) return;
 
-                let students = res;
+                allStudents = res;
+
+                // Dynamically populate class filter (only first load)
+                const classSelect = document.getElementById('class-filter');
+                if (classSelect.options.length <= 1) {
+                    const classes = [...new Set(allStudents.map(s => s.class).filter(Boolean))].sort();
+                    classes.forEach(c => {
+                        const opt = document.createElement('option');
+                        opt.value = c;
+                        opt.textContent = c;
+                        classSelect.appendChild(opt);
+                    });
+                }
+
+                let students = allStudents;
                 if (verifyFilter !== '') {
                     const isVerifiedCheck = verifyFilter === 'true';
                     students = students.filter(s => !!s.isVerified === isVerifiedCheck);
+                }
+
+                // Update verify-all button count
+                const unverifiedCount = students.filter(s => !s.isVerified).length;
+                const verifyAllBtn = document.getElementById('btn-verify-all');
+                if (unverifiedCount > 0) {
+                    verifyAllBtn.style.display = 'flex';
+                    verifyAllBtn.querySelector('span:last-child') || null;
+                } else {
+                    verifyAllBtn.style.display = 'none';
                 }
 
                 document.getElementById('showing-count').textContent = `Showing ${students.length} students`;
@@ -134,7 +214,7 @@
                 if (students.length === 0) {
                     tableBody.innerHTML = `
                         <tr>
-                            <td colspan="7" class="text-center py-8 text-on-surface-variant">No student records found matching the criteria.</td>
+                            <td colspan="9" class="text-center py-8 text-on-surface-variant">No student records found matching the criteria.</td>
                         </tr>
                     `;
                     return;
@@ -145,12 +225,24 @@
                         ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-success/10 text-success"><span class="material-symbols-outlined text-[14px]">verified</span>VERIFIED</span>` 
                         : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-on-surface-variant/10 text-on-surface-variant"><span class="material-symbols-outlined text-[14px]">help</span>UNVERIFIED</span>`;
 
-                    const actionBtn = s.isVerified
-                        ? `<button onclick="toggleVerification('${s._id}', 'remove')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-error/10 text-error hover:bg-error/20 transition-all flex items-center gap-1">
-                             <span class="material-symbols-outlined text-[14px]">cancel</span> Remove Verification
-                           </button>`
-                        : `<button onclick="toggleVerification('${s._id}', 'verify')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-success/10 text-success hover:bg-success/20 transition-all flex items-center gap-1">
-                             <span class="material-symbols-outlined text-[14px]">verified</span> Verify Student
+                    const typeBadge = s.isVerified
+                        ? (s.verificationStatus === 'graduated'
+                            ? '<span class="text-xs font-bold text-indigo-700">Graduated</span>'
+                            : '<span class="text-xs font-bold text-emerald-700">Enrolled</span>')
+                        : '-';
+
+                    const verificationIdDisplay = s.verificationId
+                        ? `<span class="cursor-pointer hover:underline" title="Click to copy" onclick="copyToClipboard('${s.verificationId}')">${s.verificationId}</span>`
+                        : '-';
+
+                    const certNum = s.certificateNumber || '-';
+
+                    const actionBtns = s.isVerified
+                        ? `<button onclick="openVerifyModal('${s._id}', 'update')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-primary/10 text-primary hover:bg-primary/20 transition-all">Edit</button>
+                           <a href="verification.html?search=${encodeURIComponent(s.verificationId || '')}" target="_blank" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-surface-container text-on-surface hover:bg-primary/10 transition-all">Preview</a>
+                           <button onclick="toggleVerification('${s._id}', 'remove')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-error/10 text-error hover:bg-error/20 transition-all">Remove</button>`
+                        : `<button onclick="openVerifyModal('${s._id}', 'verify')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-success/10 text-success hover:bg-success/20 transition-all flex items-center gap-1">
+                             <span class="material-symbols-outlined text-[14px]">verified</span> Verify
                            </button>`;
 
                     return `
@@ -160,8 +252,10 @@
                             <td class="text-on-surface-variant">${s.fatherName || '-'}</td>
                             <td class="text-on-surface-variant font-medium">${s.class}</td>
                             <td>${verifiedBadge}</td>
-                            <td class="font-mono text-xs font-bold text-primary">${s.verificationId || '-'}</td>
-                            <td class="flex justify-end gap-2 py-3">${actionBtn}</td>
+                            <td>${typeBadge}</td>
+                            <td class="font-mono text-xs font-bold text-primary">${verificationIdDisplay}</td>
+                            <td class="font-mono text-xs text-on-surface-variant">${certNum}</td>
+                            <td class="flex justify-end flex-wrap gap-2 py-3">${actionBtns}</td>
                         </tr>
                     `;
                 }).join('');
@@ -170,33 +264,139 @@
                 console.error(err);
                 tableBody.innerHTML = `
                     <tr>
-                        <td colspan="7" class="text-center py-8 text-error font-bold">Failed to load student verification records.</td>
+                        <td colspan="9" class="text-center py-8 text-error font-bold">Failed to load student verification records.</td>
                     </tr>
                 `;
             }
         }
 
-        async function toggleVerification(studentId, action) {
-            const confirmMsg = action === 'verify' 
-                ? 'Are you sure you want to verify this student and issue an academic certificate?' 
-                : 'Are you sure you want to remove the verification from this student? This will invalidate the certificate.';
+        function openVerifyModal(studentId, mode) {
+            const student = allStudents.find(s => s._id === studentId);
+            if (!student) return;
 
-            if (!confirm(confirmMsg)) return;
+            document.getElementById('verify-student-id').value = studentId;
+            document.getElementById('verify-modal-mode').value = mode;
+            document.getElementById('verify-student-label').textContent = `${student.fullName} — ${student.admissionNumber} (${student.class})`;
+            document.getElementById('verify-modal-title').textContent = mode === 'update' ? 'Update Verification' : 'Issue Verification Certificate';
+            document.getElementById('verify-submit-btn').textContent = mode === 'update' ? 'Save Changes' : 'Issue Certificate';
 
+            const status = student.verificationStatus || 'enrolled';
+            document.querySelectorAll('input[name="verificationStatus"]').forEach(r => {
+                r.checked = r.value === status;
+            });
+            document.getElementById('verify-passing-year').value = student.passingYear || '';
+            document.getElementById('verify-cert-number').value = student.certificateNumber || '';
+            document.getElementById('verify-remarks').value = student.verificationRemarks || '';
+
+            document.getElementById('verify-modal').classList.remove('hidden');
+        }
+
+        function closeVerifyModal() {
+            document.getElementById('verify-modal').classList.add('hidden');
+        }
+
+        async function submitVerifyForm(e) {
+            e.preventDefault();
+            const studentId = document.getElementById('verify-student-id').value;
+            const mode = document.getElementById('verify-modal-mode').value;
+            const statusEl = document.querySelector('input[name="verificationStatus"]:checked');
+            const payload = {
+                action: mode === 'update' ? 'update' : 'verify',
+                verificationStatus: statusEl?.value || 'enrolled',
+                passingYear: document.getElementById('verify-passing-year').value.trim(),
+                certificateNumber: document.getElementById('verify-cert-number').value.trim(),
+                verificationRemarks: document.getElementById('verify-remarks').value.trim()
+            };
+
+            const btn = document.getElementById('verify-submit-btn');
+            btn.disabled = true;
             try {
                 const res = await apiFetch(`/students/${studentId}/verify`, {
                     method: 'PUT',
-                    body: JSON.stringify({ action })
+                    body: JSON.stringify(payload)
                 });
-
                 if (res) {
-                    alert(`Student verification status updated successfully!`);
+                    alert(`✅ Saved! Verification ID: ${res.student?.verificationId || '—'}\nCertificate: ${res.student?.certificateNumber || '—'}`);
+                    closeVerifyModal();
                     await loadStudents();
                 }
             } catch (err) {
                 console.error(err);
-                alert('An error occurred while updating the verification status.');
+                alert('Failed to save verification.');
+            } finally {
+                btn.disabled = false;
             }
+        }
+
+        async function toggleVerification(studentId, action) {
+            if (action === 'verify') {
+                openVerifyModal(studentId, 'verify');
+                return;
+            }
+            if (!confirm('Remove verification from this student? The certificate will be invalidated.')) return;
+
+            try {
+                const res = await apiFetch(`/students/${studentId}/verify`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ action: 'remove' })
+                });
+                if (res) {
+                    alert('Verification removed.');
+                    await loadStudents();
+                }
+            } catch (err) {
+                console.error(err);
+                alert('An error occurred while updating verification.');
+            }
+        }
+
+        async function verifyAllUnverified() {
+            const unverified = allStudents.filter(s => !s.isVerified);
+            if (unverified.length === 0) {
+                alert('All students are already verified!');
+                return;
+            }
+
+            if (!confirm(`Are you sure you want to verify ${unverified.length} unverified student(s)? Each will receive a unique Verification ID (STU-Qurtaba-XXXXX).`)) return;
+
+            const btn = document.getElementById('btn-verify-all');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">sync</span> Verifying...';
+
+            let successCount = 0;
+            let failCount = 0;
+
+            for (const student of unverified) {
+                try {
+                    const res = await apiFetch(`/students/${student._id}/verify`, {
+                        method: 'PUT',
+                        body: JSON.stringify({
+                            action: 'verify',
+                            verificationStatus: 'enrolled'
+                        })
+                    });
+                    if (res) successCount++;
+                    else failCount++;
+                } catch {
+                    failCount++;
+                }
+            }
+
+            btn.disabled = false;
+            btn.innerHTML = '<span class="material-symbols-outlined text-[18px]">verified</span> Verify All Unverified';
+
+            alert(`Verification complete!\n✅ ${successCount} student(s) verified\n${failCount > 0 ? '❌ ' + failCount + ' failed' : ''}`);
+            await loadStudents();
+        }
+
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                // brief visual feedback
+                const el = event.target;
+                const original = el.textContent;
+                el.textContent = '✓ Copied!';
+                setTimeout(() => { el.textContent = original; }, 1200);
+            });
         }
 
         // Initialize on page load

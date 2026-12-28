@@ -1,24 +1,51 @@
 import { NextResponse } from 'next/server';
-import connectDB from '@/lib/db';
-import Facility from '@/models/Facility';
+import { getDb, generateId, nowIso, enqueueSync } from '@/lib/sqlite';
+import { serializeFacility } from '@/lib/serializers';
+
+export const runtime = 'nodejs';
 
 export async function GET() {
   try {
-    await connectDB();
-    const facilities = await Facility.find().sort({ createdAt: -1 });
-    return NextResponse.json(facilities, { status: 200 });
-  } catch (error: any) {
-    return NextResponse.json({ message: error.message }, { status: 500 });
+    const db = getDb();
+    const rows = db
+      .prepare('SELECT * FROM facilities WHERE deleted_at IS NULL ORDER BY created_at DESC')
+      .all() as Record<string, any>[];
+    return NextResponse.json(rows.map((r) => serializeFacility(r)), { status: 200 });
+  } catch (error: unknown) {
+    return NextResponse.json(
+      { message: error instanceof Error ? error.message : 'Failed to fetch facilities' },
+      { status: 500 }
+    );
   }
 }
 
 export async function POST(request: Request) {
   try {
-    await connectDB();
+    const db = getDb();
     const data = await request.json();
-    const facility = await Facility.create(data);
-    return NextResponse.json({ message: 'Facility added', facility }, { status: 201 });
-  } catch (error: any) {
-    return NextResponse.json({ message: error.message }, { status: 500 });
+    if (!data.title) {
+      return NextResponse.json({ message: 'Facility title is required' }, { status: 400 });
+    }
+
+    const id = generateId();
+    const ts = nowIso();
+    let created: ReturnType<typeof serializeFacility> = null;
+    const tx = db.transaction(() => {
+      db.prepare(
+        `INSERT INTO facilities (id, title, description, image, created_at, updated_at, version, sync_status)
+         VALUES (?, ?, ?, ?, ?, ?, 1, 'pending')`
+      ).run(id, String(data.title).trim(), data.description || null, data.image || null, ts, ts);
+      const row = db.prepare('SELECT * FROM facilities WHERE id = ?').get(id) as Record<string, any>;
+      created = serializeFacility(row);
+      enqueueSync(db, 'facilities', id, 'upsert', created as Record<string, unknown>, 1);
+    });
+    tx();
+
+    return NextResponse.json({ message: 'Facility created', facility: created, ...(created || {}) }, { status: 201 });
+  } catch (error: unknown) {
+    return NextResponse.json(
+      { message: error instanceof Error ? error.message : 'Failed to create facility' },
+      { status: 500 }
+    );
   }
 }

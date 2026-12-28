@@ -240,7 +240,7 @@
             </div>
         </main>
     </div>
-    <script src="shared.js"></script>
+    <script src="shared.js?v=2.2"></script>
     <script>
         const urlParams = new URLSearchParams(window.location.search);
         const profileId = urlParams.get('id');
@@ -301,17 +301,13 @@
             document.getElementById('detail-prev-marks').textContent = data.previousMarks ? `${data.previousClass || '9th Class'} / ${data.previousMarks}` : 'N/A';
             document.getElementById('detail-admission-date').textContent = data.appliedDate ? new Date(data.appliedDate).toLocaleDateString() : (data.admissionDate ? new Date(data.admissionDate).toLocaleDateString() : 'N/A');
 
-            // Clear dummy fee history so it doesn't look fake
-            const feeTableBody = document.querySelector('.data-table tbody');
-            if (feeTableBody) {
-                feeTableBody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-on-surface-variant">No fee payment history available.</td></tr>';
-            }
-
             if (profileType === 'admission') {
                 const feeCard = document.querySelector('.card .data-table')?.closest('.card');
                 if (feeCard) feeCard.style.display = 'none';
             } else {
                 loadAcademicProgress(data._id, data.class || data.appliedClass, data.section || 'A');
+                loadFeeHistory(data._id);
+                loadAttendanceOverview(data._id);
             }
 
             // Admission specific actions
@@ -473,6 +469,76 @@
                 } else {
                     alert(data.message || 'Action failed');
                 }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function loadFeeHistory(studentId) {
+            const feeTableBody = document.querySelector('.data-table tbody');
+            if (!feeTableBody) return;
+            try {
+                const res = await fetch(`/api/fees?studentId=${studentId}`);
+                if (!res.ok) throw new Error('Failed to load fees');
+                let fees = await res.json();
+                
+                // If it is paginated, extract from .data
+                if (fees && fees.data) {
+                    fees = fees.data;
+                }
+
+                if (!fees || fees.length === 0) {
+                    feeTableBody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-on-surface-variant">No fee payment history available.</td></tr>';
+                    return;
+                }
+
+                feeTableBody.innerHTML = fees.map(f => {
+                    const monthVal = f.month || 'N/A';
+                    const invNo = f.transactionId || 'N/A';
+                    const datePaid = f.paidDate ? new Date(f.paidDate).toLocaleDateString() : (f.createdAt ? new Date(f.createdAt).toLocaleDateString() : 'N/A');
+                    const amt = typeof f.amount === 'number' ? f.amount.toLocaleString() : f.amount;
+                    const statusClass = f.status === 'Paid' ? 'badge-success' : 'badge-warning';
+                    return `
+                        <tr>
+                            <td class="font-bold">${monthVal}</td>
+                            <td class="text-xs font-mono">#${invNo}</td>
+                            <td class="text-on-surface-variant">${datePaid}</td>
+                            <td class="font-black">₨ ${amt}</td>
+                            <td><span class="${statusClass} px-2 py-0.5 rounded text-[10px] font-bold uppercase">${f.status || 'Paid'}</span></td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (e) {
+                console.error(e);
+                feeTableBody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-rose-600 font-bold">Failed to load fee history.</td></tr>';
+            }
+        }
+
+        async function loadAttendanceOverview(studentId) {
+            const container = document.querySelector('.card.bg-primary.text-white');
+            if (!container) return;
+            try {
+                const res = await fetch(`/api/attendance?studentId=${studentId}`);
+                if (!res.ok) throw new Error('Failed to fetch attendance');
+                const records = await res.json();
+
+                const total = records.length;
+                const present = records.filter(r => r.status === 'Present').length;
+                const absent = records.filter(r => r.status === 'Absent').length;
+                const leave = records.filter(r => r.status === 'Leave').length;
+                const percentage = total > 0 ? Math.round((present / total) * 100) : 100;
+
+                container.innerHTML = `
+                    <h4 class="font-bold mb-4 opacity-80 uppercase text-[10px] tracking-widest">Attendance Overview</h4>
+                    <div class="flex items-end gap-2 mb-2">
+                        <span class="text-4xl font-black">${percentage}%</span>
+                        <span class="text-xs font-bold opacity-75 mb-1">Present</span>
+                    </div>
+                    <div class="w-full h-2 bg-white/20 rounded-full overflow-hidden mt-4">
+                        <div class="h-full bg-white" style="width: ${percentage}%"></div>
+                    </div>
+                    <p class="text-[10px] mt-4 opacity-75 leading-relaxed">Total working days: ${total}<br/>Days present: ${present} • Days absent: ${absent} • Leaves: ${leave}</p>
+                `;
             } catch (e) {
                 console.error(e);
             }

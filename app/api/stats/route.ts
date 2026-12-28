@@ -1,48 +1,64 @@
 import { NextResponse } from 'next/server';
-import connectDB from '@/lib/db';
-import Student from '@/models/Student';
-import Staff from '@/models/Staff';
-import Admission from '@/models/Admission';
-import Class from '@/models/Class';
-import Fee from '@/models/Fee';
-import Notification from '@/models/Notification';
+import { getDb } from '@/lib/sqlite';
+import { fromMinorUnits, toMinorUnits } from '@/lib/finance';
+
+export const runtime = 'nodejs';
 
 export async function GET() {
   try {
-    await connectDB();
+    const db = getDb();
 
-    const [
-      totalStudents,
-      totalTeachers,
-      totalStaff,
-      totalClasses,
-      pendingAdmissions,
-      notificationsCount,
-      fees
-    ] = await Promise.all([
-      Student.countDocuments(),
-      Staff.countDocuments({ department: 'Academic' }),
-      Staff.countDocuments(),
-      Class.countDocuments(),
-      Admission.countDocuments({ status: 'Pending' }),
-      Notification.countDocuments(),
-      Fee.find({ status: 'Paid' }).select('amount').lean()
-    ]);
+    const totalStudents = (
+      db.prepare('SELECT COUNT(*) as c FROM students WHERE deleted_at IS NULL').get() as { c: number }
+    ).c;
+    const totalTeachers = (
+      db
+        .prepare(`SELECT COUNT(*) as c FROM staff WHERE department = 'Academic' AND deleted_at IS NULL`)
+        .get() as { c: number }
+    ).c;
+    const totalStaff = (
+      db.prepare('SELECT COUNT(*) as c FROM staff WHERE deleted_at IS NULL').get() as { c: number }
+    ).c;
+    const totalClasses = (
+      db.prepare('SELECT COUNT(*) as c FROM classes WHERE deleted_at IS NULL').get() as { c: number }
+    ).c;
+    const pendingAdmissions = (
+      db
+        .prepare(`SELECT COUNT(*) as c FROM admissions WHERE status = 'Pending' AND deleted_at IS NULL`)
+        .get() as { c: number }
+    ).c;
+    const notificationsCount = (
+      db.prepare('SELECT COUNT(*) as c FROM notifications WHERE deleted_at IS NULL').get() as { c: number }
+    ).c;
 
-    const feeCollections = fees.reduce((sum, fee) => sum + (fee.amount || 0), 0);
-    const totalRevenue = feeCollections; // Can be expanded with other revenues
+    const feeSumRow = db
+      .prepare(`SELECT COALESCE(SUM(amount), 0) as total FROM fees WHERE status = 'Paid' AND deleted_at IS NULL`)
+      .get() as { total: number };
+    const expenseSumRow = db
+      .prepare(`SELECT COALESCE(SUM(amount), 0) as total FROM expenses WHERE deleted_at IS NULL`)
+      .get() as { total: number };
 
-    return NextResponse.json({
-      totalStudents,
-      totalTeachers,
-      totalStaff,
-      totalClasses,
-      pendingAdmissions,
-      totalRevenue,
-      feeCollections,
-      notificationsCount
-    }, { status: 200 });
-  } catch (error: any) {
-    return NextResponse.json({ message: error.message }, { status: 500 });
+    const feeCollections = fromMinorUnits(toMinorUnits(feeSumRow.total));
+    const totalExpenses = fromMinorUnits(toMinorUnits(expenseSumRow.total));
+    const totalRevenue = feeCollections;
+
+    return NextResponse.json(
+      {
+        totalStudents,
+        totalTeachers,
+        totalStaff,
+        totalClasses,
+        pendingAdmissions,
+        totalRevenue,
+        feeCollections,
+        totalExpenses,
+        netBalance: fromMinorUnits(toMinorUnits(feeCollections) - toMinorUnits(totalExpenses)),
+        notificationsCount,
+      },
+      { status: 200 }
+    );
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Failed to load stats';
+    return NextResponse.json({ message }, { status: 500 });
   }
 }

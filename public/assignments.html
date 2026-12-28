@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Assignments - Qurtaba School of Excellence Bela</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#3525cd",
+                        "on-primary": "#ffffff",
+                        "surface": "#fcf8ff",
+                        "surface-container": "#f0ecf9",
+                        "surface-container-low": "#f5f2ff",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-container-high": "#eae6f4",
+                        "on-surface": "#1b1b24",
+                        "on-surface-variant": "#464555",
+                        "background": "#fcf8ff",
+                        "outline": "#777587",
+                        "outline-variant": "#c7c4d8",
+                        "error": "#ba1a1a"
+                    },
+                    fontFamily: { headline: ["Inter"], body: ["Inter"] }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="shared.css"/>
+</head>
+<body class="bg-background font-body flex min-h-screen">
+    <div id="sidebar-overlay"></div>
+    <aside id="sidebar" class="w-[280px] bg-surface-container-lowest border-r border-outline-variant/20 flex flex-col h-screen sticky top-0 shrink-0 hidden md:flex z-40 overflow-y-auto"></aside>
+
+    <div class="flex-1 flex flex-col min-w-0">
+        <header id="topbar" data-title="Homework & Assignments" class="h-16 bg-surface border-b border-outline-variant/20 shadow-sm flex items-center justify-between px-6 sticky top-0 z-30 shrink-0"></header>
+
+        <main class="flex-1 p-6 lg:p-8 overflow-y-auto bg-background">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+                <div>
+                    <h2 class="text-2xl font-headline font-bold text-on-surface">Daily Assignments</h2>
+                    <p class="text-on-surface-variant mt-1 text-sm">View, edit, and delete coursework uploaded by teachers.</p>
+                </div>
+                <div class="flex gap-3">
+                    <button class="btn-primary" onclick="window.location='add-assignment.html'">
+                        <span class="material-symbols-outlined text-[18px]">post_add</span>
+                        New Assignment
+                    </button>
+                </div>
+            </div>
+
+            <div class="card overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="data-table w-full">
+                        <thead>
+                            <tr>
+                                <th>Title</th>
+                                <th>Class</th>
+                                <th>Subject</th>
+                                <th>Teacher</th>
+                                <th>Due Date</th>
+                                <th>File</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="assignments-tbody">
+                            <tr>
+                                <td colspan="7" class="text-center py-8 text-on-surface-variant">Loading assignments...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="shared.js?v=2.2"></script>
+    <script>
+        async function loadAssignments() {
+            const tbody = document.getElementById('assignments-tbody');
+            try {
+                const data = await apiFetch('/assignments');
+                if (!data || !Array.isArray(data)) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center py-8 text-on-surface-variant">No assignments found.</td></tr>';
+                    return;
+                }
+                if (data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center py-8 text-on-surface-variant">No assignments yet. <a href="add-assignment.html" class="text-primary font-bold hover:underline">Add one</a></td></tr>';
+                    return;
+                }
+                tbody.innerHTML = data.map(asg => `
+                    <tr>
+                        <td class="text-sm font-semibold text-on-surface">${escapeHtml(asg.title)}</td>
+                        <td class="text-sm text-on-surface-variant">${escapeHtml(asg.class)}</td>
+                        <td class="text-sm text-on-surface-variant">${escapeHtml(asg.subject)}</td>
+                        <td class="text-sm text-on-surface-variant">${escapeHtml(asg.teacherId?.fullName || '—')}</td>
+                        <td class="text-sm font-semibold ${new Date(asg.dueDate) < new Date() ? 'text-error' : 'text-on-surface'}">${new Date(asg.dueDate).toLocaleDateString()}</td>
+                        <td class="text-sm">
+                            ${asg.fileUrl
+                                ? `<a href="${escapeAttr(asg.fileUrl)}" target="_blank" class="text-primary font-bold text-xs hover:underline">View</a>`
+                                : '<span class="text-on-surface-variant/50 text-xs italic">None</span>'}
+                        </td>
+                        <td>
+                            <div class="flex gap-2 flex-wrap">
+                                <button onclick="editAssignment('${asg._id}')" class="text-xs px-2 py-1 rounded-lg bg-primary/10 text-primary font-bold hover:bg-primary/20">Edit</button>
+                                <button onclick="deleteAssignment('${asg._id}')" class="text-xs px-2 py-1 rounded-lg bg-error/10 text-error font-bold hover:bg-error/20">Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (e) {
+                console.error(e);
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center py-8 text-error">Failed to load assignments.</td></tr>';
+            }
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+        function escapeAttr(str) {
+            return escapeHtml(str).replace(/'/g, '&#39;');
+        }
+
+        function editAssignment(id) {
+            window.location.href = `add-assignment.html?edit=${id}`;
+        }
+
+        async function deleteAssignment(id) {
+            if (!confirm('Delete this assignment? Students will no longer see it.')) return;
+            try {
+                const res = await fetch(`/api/assignments/${id}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${localStorage.getItem('qurtaba_token')}` }
+                });
+                if (res.ok) {
+                    loadAssignments();
+                } else {
+                    const err = await res.json();
+                    alert(err.message || 'Failed to delete assignment');
+                }
+            } catch (e) {
+                alert('Server error while deleting.');
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', loadAssignments);
+    </script>
+</body>
+</html>

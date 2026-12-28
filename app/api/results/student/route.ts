@@ -1,32 +1,32 @@
 import { NextResponse } from 'next/server';
-import connectDB from '@/lib/db';
-import Result from '@/models/Result';
-import Exam from '@/models/Exam'; // Ensure Exam model is imported for populate
-import { verifyToken } from '@/lib/auth';
+import { getDb } from '@/lib/sqlite';
+import { serializeResult } from '@/lib/serializers';
+import { requireAuth } from '@/lib/auth-guard';
+
+export const runtime = 'nodejs';
 
 export async function GET(request: Request) {
   try {
-    await connectDB();
-    const authHeader = request.headers.get('Authorization');
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
-    }
+    const auth = requireAuth(request, ['Student']);
+    if (auth.error) return auth.error;
 
-    const token = authHeader.split(' ')[1];
-    const decoded = verifyToken(token) as any;
-    if (!decoded || !decoded.id || decoded.role !== 'Student') {
-      return NextResponse.json({ message: 'Invalid session or unauthorized' }, { status: 401 });
-    }
+    const db = getDb();
+    const rows = db
+      .prepare(
+        `SELECT r.*, e.name AS exam_name, e.session AS exam_session, e.class AS exam_class,
+                e.subject AS exam_subject, e.date AS exam_date, e.total_marks AS exam_total_marks
+         FROM results r
+         LEFT JOIN exams e ON e.id = r.exam_id
+         WHERE r.student_id = ? AND r.deleted_at IS NULL
+         ORDER BY r.created_at DESC`
+      )
+      .all(auth.user.id) as Record<string, any>[];
 
-    // Explicitly make sure Exam model is registered
-    const exams = Exam;
-
-    const results = await Result.find({ studentId: decoded.id })
-      .populate('examId', 'name term year date totalMarks')
-      .sort({ createdAt: -1 });
-
-    return NextResponse.json(results, { status: 200 });
-  } catch (error: any) {
-    return NextResponse.json({ message: error.message }, { status: 500 });
+    return NextResponse.json(rows.map((r) => serializeResult(r)), { status: 200 });
+  } catch (error: unknown) {
+    return NextResponse.json(
+      { message: error instanceof Error ? error.message : 'Failed to load student results' },
+      { status: 500 }
+    );
   }
 }

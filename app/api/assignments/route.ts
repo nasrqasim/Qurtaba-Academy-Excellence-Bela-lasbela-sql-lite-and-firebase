@@ -1,59 +1,104 @@
 import { NextResponse } from 'next/server';
-import connectDB from '@/lib/db';
-import Assignment from '@/models/Assignment';
-import { verifyToken } from '@/lib/auth';
+import { getDb, generateId, nowIso, enqueueSync } from '@/lib/sqlite';
+import { serializeAssignment } from '@/lib/serializers';
+import { requireAuth } from '@/lib/auth-guard';
+
+export const runtime = 'nodejs';
 
 export async function GET(request: Request) {
   try {
-    await connectDB();
+    const db = getDb();
     const { searchParams } = new URL(request.url);
-    const className = searchParams.get('class');
+    const className = searchParams.get('class')?.trim();
 
-    const filter: any = {};
-    if (className) filter.class = className;
+    let rows: Record<string, any>[];
+    if (className) {
+      const withoutPrefix = className.replace(/^Class\s+/i, '');
+      rows = db
+        .prepare(
+          `SELECT a.*, s.full_name AS teacher_full_name
+           FROM assignments a
+           LEFT JOIN staff s ON s.id = a.teacher_id
+           WHERE a.deleted_at IS NULL AND (
+             LOWER(a.class) = LOWER(?) OR LOWER(a.class) = LOWER(?) OR LOWER(a.class) LIKE LOWER(?)
+           )
+           ORDER BY a.created_at DESC`
+        )
+        .all(className, withoutPrefix, `%${withoutPrefix}%`) as Record<string, any>[];
+    } else {
+      rows = db
+        .prepare(
+          `SELECT a.*, s.full_name AS teacher_full_name
+           FROM assignments a
+           LEFT JOIN staff s ON s.id = a.teacher_id
+           WHERE a.deleted_at IS NULL
+           ORDER BY a.created_at DESC
+           LIMIT 500`
+        )
+        .all() as Record<string, any>[];
+    }
 
-    const assignments = await Assignment.find(filter)
-      .populate('teacherId', 'fullName')
-      .sort({ createdAt: -1 });
-
-    return NextResponse.json(assignments, { status: 200 });
-  } catch (error: any) {
-    return NextResponse.json({ message: error.message }, { status: 500 });
+    return NextResponse.json(rows.map((r) => serializeAssignment(r)), { status: 200 });
+  } catch (error: unknown) {
+    return NextResponse.json(
+      { message: error instanceof Error ? error.message : 'Failed to load assignments' },
+      { status: 500 }
+    );
   }
 }
 
 export async function POST(request: Request) {
   try {
-    await connectDB();
-    const authHeader = request.headers.get('Authorization');
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
-    }
+    const auth = requireAuth(request, ['Teacher', 'Admin', 'Super Admin']);
+    if (auth.error) return auth.error;
 
-    const token = authHeader.split(' ')[1];
-    const decoded = verifyToken(token) as any;
-    if (!decoded || !decoded.id || (decoded.role !== 'Teacher' && decoded.role !== 'Super Admin' && decoded.role !== 'Admin')) {
-      return NextResponse.json({ message: 'Unauthorized access' }, { status: 403 });
-    }
-
+    const db = getDb();
     const body = await request.json();
     if (!body.title || !body.class || !body.subject || !body.dueDate) {
       return NextResponse.json({ message: 'Missing required fields' }, { status: 400 });
     }
 
-    const assignment = new Assignment({
-      title: body.title,
-      class: body.class,
-      subject: body.subject,
-      dueDate: body.dueDate,
-      description: body.description || '',
-      fileUrl: body.fileUrl || '',
-      teacherId: decoded.id
-    });
+    let teacherId = auth.user.id;
+    if (auth.user.role === 'Admin' || auth.user.role === 'Super Admin') {
+      if (!body.teacherId) {
+        return NextResponse.json(
+          { message: 'Teacher is required for admin-created assignments' },
+          { status: 400 }
+        );
+      }
+      teacherId = body.teacherId;
+    }
 
-    await assignment.save();
-    return NextResponse.json({ message: 'Assignment created successfully', assignment }, { status: 201 });
-  } catch (error: any) {
-    return NextResponse.json({ message: error.message }, { status: 500 });
+    const id = generateId();
+    const ts = nowIso();
+    let created: ReturnType<typeof serializeAssignment> = null;
+    const tx = db.transaction(() => {
+      db.prepare(
+        `INSERT INTO assignments (id, title, class, subject, due_date, description, file_url, teacher_id, created_at, updated_at, version, sync_status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'pending')`
+      ).run(
+        id,
+        String(body.title).trim(),
+        String(body.class).trim(),
+        String(body.subject).trim(),
+        new Date(body.dueDate).toISOString(),
+        body.description || '',
+        body.fileUrl || '',
+        teacherId,
+        ts,
+        ts
+      );
+      const row = db.prepare('SELECT * FROM assignments WHERE id = ?').get(id) as Record<string, any>;
+      created = serializeAssignment(row);
+      enqueueSync(db, 'assignments', id, 'upsert', created as Record<string, unknown>, 1);
+    });
+    tx();
+
+    return NextResponse.json({ message: 'Assignment created successfully', assignment: created }, { status: 201 });
+  } catch (error: unknown) {
+    return NextResponse.json(
+      { message: error instanceof Error ? error.message : 'Failed to create assignment' },
+      { status: 500 }
+    );
   }
 }

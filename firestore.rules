@@ -1,0 +1,124 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function hasRole(roles) {
+      return isSignedIn() && request.auth.token.role in roles;
+    }
+
+    function isAdmin() {
+      return hasRole(['Super Admin', 'Admin']);
+    }
+
+    function isSuperAdmin() {
+      return hasRole(['Super Admin']);
+    }
+
+    function isStaffOrAdmin() {
+      return hasRole(['Super Admin', 'Admin', 'Teacher', 'Staff']);
+    }
+
+    // Publicly readable school showcase collections
+    match /qurtaba_programs/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /qurtaba_facilities/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /qurtaba_activities/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /qurtaba_achievements/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /qurtaba_system_settings/{docId} {
+      allow read: if true;
+      allow write: if isSuperAdmin();
+    }
+
+    // Public submissions (admissions & contact inquiries)
+    match /qurtaba_admissions/{docId} {
+      allow create: if true;
+      allow read, update, delete: if isAdmin();
+    }
+    match /qurtaba_contact_messages/{docId} {
+      allow create: if true;
+      allow read, update, delete: if isSuperAdmin();
+    }
+
+    // Sensitive academic & financial collections
+    match /qurtaba_students/{docId} {
+      allow read: if isStaffOrAdmin() || (isSignedIn() && request.auth.uid == docId);
+      allow write: if isAdmin();
+    }
+    match /qurtaba_fees/{docId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.studentId == request.auth.uid);
+      allow write: if isAdmin();
+    }
+    match /qurtaba_attendance/{docId} {
+      allow read: if isStaffOrAdmin() || (isSignedIn() && resource.data.studentId == request.auth.uid);
+      allow write: if isStaffOrAdmin();
+    }
+    match /qurtaba_exams/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isStaffOrAdmin();
+    }
+    match /qurtaba_results/{docId} {
+      allow read: if isStaffOrAdmin() || (isSignedIn() && resource.data.studentId == request.auth.uid);
+      allow write: if isStaffOrAdmin();
+    }
+    match /qurtaba_assignments/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isStaffOrAdmin();
+    }
+    match /qurtaba_timetable/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+    match /qurtaba_classes/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+    match /qurtaba_subjects/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+    match /qurtaba_notifications/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // Strictly restricted HR, Payroll, Accounting & Admin accounts
+    match /qurtaba_staff/{docId} {
+      allow read: if isAdmin() || (isSignedIn() && request.auth.uid == docId);
+      allow write: if isAdmin();
+    }
+    match /qurtaba_payroll/{docId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.employeeId == request.auth.token.empId);
+      allow write: if isAdmin();
+    }
+    match /qurtaba_expenses/{docId} {
+      allow read, write: if isAdmin();
+    }
+    match /qurtaba_users/{docId} {
+      allow read, write: if isSuperAdmin();
+    }
+    match /qurtaba_role_permissions/{docId} {
+      allow read: if isAdmin();
+      allow write: if isSuperAdmin();
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

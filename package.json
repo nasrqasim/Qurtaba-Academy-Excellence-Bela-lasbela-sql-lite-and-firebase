@@ -6,25 +6,36 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "start:lan": "next start -H 0.0.0.0 -p 3000",
     "lint": "eslint",
+    "db:import-mongo": "node scripts/migrate-mongo-to-sqlite.mjs",
+    "test:stress": "node scripts/stress-test-100k.mjs",
+    "test:api": "node scripts/test-api-suite.mjs",
     "db:verify": "node scripts/verify-atlas.mjs",
     "db:migrate": "node scripts/migrate-local-to-atlas.mjs",
     "db:seed": "node seed-admin.js",
-    "verify:prod": "node scripts/production-verify.mjs https://qurtaba-academy-of-excellence-bela-iota.vercel.app"
+    "verify:prod": "node scripts/production-verify.mjs https://qurtaba-academy-of-excellence-bela-phi.vercel.app"
   },
   "dependencies": {
     "@types/bcryptjs": "^2.4.6",
+    "@types/better-sqlite3": "^9.6.0",
     "@types/jsonwebtoken": "^9.0.10",
+    "@types/pdfkit": "^0.17.7",
     "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^11.8.1",
     "cloudinary": "^2.10.0",
     "dotenv": "^17.4.2",
+    "firebase": "^11.10.0",
     "formidable": "^3.5.4",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.6.2",
     "next": "^16.2.6",
+    "pdfkit": "^0.21.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
-    "sharp": "^0.34.5"
+    "sharp": "^0.34.5",
+    "xlsx": "^0.18.5",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

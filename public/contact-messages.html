@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Contact Messages - Qurtaba School of Excellence Bela</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#0b4f30",
+                        "primary-dark": "#073721",
+                        "primary-light": "#e6f4ea",
+                        "on-primary": "#ffffff",
+                        "surface": "#ffffff",
+                        "surface-container": "#f3f4f6",
+                        "surface-container-low": "#f5f2ff",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-container-high": "#eae6f4",
+                        "on-surface": "#1f2937",
+                        "on-surface-variant": "#4b5563",
+                        "background": "#ffffff",
+                        "outline": "#777587",
+                        "outline-variant": "#e5e7eb",
+                        "error": "#ba1a1a"
+                    },
+                    fontFamily: { headline: ["Inter"], body: ["Inter"] }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="shared.css"/>
+</head>
+<body class="bg-background font-body flex min-h-screen">
+    <div id="sidebar-overlay"></div>
+    <aside id="sidebar" class="w-[280px] bg-surface-container-lowest border-r border-outline-variant/20 flex flex-col h-screen sticky top-0 shrink-0 hidden md:flex z-40 overflow-y-auto"></aside>
+
+    <div class="flex-1 flex flex-col min-w-0">
+        <header id="topbar" data-title="Contact Messages" class="h-16 bg-surface border-b border-outline-variant/20 shadow-sm flex items-center justify-between px-6 sticky top-0 z-30 shrink-0"></header>
+
+        <main class="flex-1 p-6 lg:p-8 overflow-y-auto bg-background">
+            <div class="max-w-5xl mx-auto">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+                    <div>
+                        <h2 class="text-2xl font-headline font-bold text-on-surface">Website Contact Messages</h2>
+                        <p class="text-on-surface-variant mt-1 text-sm">Messages submitted from the public Contact page. Super Admin only.</p>
+                    </div>
+                    <button type="button" class="btn-secondary" onclick="loadContactMessages()">
+                        <span class="material-symbols-outlined text-[18px]">refresh</span>
+                        Refresh
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                    <div class="card p-5">
+                        <p class="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-1">Total Messages</p>
+                        <p class="text-3xl font-black text-on-surface" id="stat-total">0</p>
+                    </div>
+                    <div class="card p-5">
+                        <p class="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-1">Latest Message</p>
+                        <p class="text-sm font-semibold text-on-surface" id="stat-latest">—</p>
+                    </div>
+                </div>
+
+                <div class="card overflow-hidden">
+                    <div class="card-header flex justify-between items-center bg-surface-container-low/50">
+                        <h3 class="font-bold text-on-surface text-sm">Inbox</h3>
+                        <span class="text-xs text-on-surface-variant" id="message-count-label">0 messages</span>
+                    </div>
+                    <div id="messages-list" class="divide-y divide-outline-variant/20">
+                        <div class="p-8 text-center text-on-surface-variant text-sm">Loading messages...</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="shared.js?v=2.2"></script>
+    <script>
+        function formatDate(date) {
+            const d = new Date(date);
+            return d.toLocaleString(undefined, {
+                year: 'numeric', month: 'short', day: 'numeric',
+                hour: '2-digit', minute: '2-digit'
+            });
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text || '';
+            return div.innerHTML;
+        }
+
+        function renderContactMessages(messages) {
+            const container = document.getElementById('messages-list');
+            const total = messages.length;
+            document.getElementById('stat-total').textContent = String(total);
+            document.getElementById('message-count-label').textContent = total === 1 ? '1 message' : `${total} messages`;
+            document.getElementById('stat-latest').textContent = total > 0
+                ? formatDate(messages[0].createdAt)
+                : '—';
+
+            if (total === 0) {
+                container.innerHTML = '<div class="p-8 text-center text-on-surface-variant text-sm">No contact messages yet.</div>';
+                return;
+            }
+
+            container.innerHTML = messages.map(msg => `
+                <div class="p-5 flex gap-4 hover:bg-surface-container-low/30 transition-colors">
+                    <div class="w-10 h-10 rounded-full bg-primary-light text-primary flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined">mail</span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex flex-wrap justify-between gap-2 mb-1">
+                            <h4 class="font-bold text-on-surface text-sm">${escapeHtml(msg.fullName)}</h4>
+                            <span class="text-[10px] text-on-surface-variant font-medium">${formatDate(msg.createdAt)}</span>
+                        </div>
+                        <p class="text-xs text-primary font-semibold mb-1">${escapeHtml(msg.email)}</p>
+                        <p class="text-sm font-bold text-on-surface mb-2">${escapeHtml(msg.subject)}</p>
+                        <p class="text-sm text-on-surface-variant leading-relaxed whitespace-pre-wrap">${escapeHtml(msg.message)}</p>
+                    </div>
+                    <div class="print:hidden shrink-0">
+                        <button onclick="deleteContactMessage('${msg._id}')" class="p-1.5 hover:bg-surface-container rounded text-rose-600 transition-colors" title="Delete Message">
+                            <span class="material-symbols-outlined text-[18px]">delete</span>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function loadContactMessages() {
+            const container = document.getElementById('messages-list');
+            try {
+                const messages = await apiFetch('/contact-messages');
+                if (!messages) return;
+                if (!Array.isArray(messages)) {
+                    container.innerHTML = '<div class="p-8 text-center text-error text-sm">Failed to load messages.</div>';
+                    return;
+                }
+                renderContactMessages(messages);
+            } catch (e) {
+                console.error(e);
+                container.innerHTML = '<div class="p-8 text-center text-error text-sm">Error loading messages.</div>';
+            }
+        }
+
+        window.deleteContactMessage = async function(id) {
+            if (!confirm('Delete this contact message?')) return;
+            try {
+                const data = await apiFetch(`/contact-messages/${id}`, { method: 'DELETE' });
+                if (data && data.message) {
+                    loadContactMessages();
+                } else {
+                    alert('Failed to delete message.');
+                }
+            } catch (e) {
+                console.error(e);
+                alert('An error occurred while deleting.');
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const user = localStorage.getItem('qurtaba_user');
+            const parsed = user ? JSON.parse(user) : null;
+            if (!parsed || parsed.role !== 'Super Admin') {
+                alert('Access Denied. Only Super Admin can view contact messages.');
+                window.location.href = 'dashboard.html';
+                return;
+            }
+            loadContactMessages();
+        });
+    </script>
+</body>
+</html>

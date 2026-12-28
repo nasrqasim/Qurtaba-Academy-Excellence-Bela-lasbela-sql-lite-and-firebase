@@ -437,7 +437,7 @@
         </main>
     </div>
 
-    <script src="shared.js"></script>
+    <script src="shared.js?v=2.2"></script>
     <script>
         let currentTabId = 'overview';
         let staffProfile = null;
@@ -514,7 +514,10 @@
                     const el = document.getElementById(id);
                     if (el) {
                         el.innerHTML = '<option value="">-- Choose Class --</option>' + 
-                            data.map(c => `<option value="${c.name}">${c.name} (${c.section || ''})</option>`).join('');
+                            data.map(c => {
+                                const label = c.section ? `Class ${c.name}-${c.section}` : `Class ${c.name}`;
+                                return `<option value="${label}">${label}</option>`;
+                            }).join('');
                     }
                 });
 
@@ -754,7 +757,11 @@
             const data = await apiFetch('/assignments');
             if (data) {
                 // Filter assignments posted by this teacher
-                const filtered = data.filter(asg => asg.teacherId?._id === user.id || asg.teacherId === user.id);
+                const myId = String(user.id || user._id || '');
+                const filtered = data.filter(asg => {
+                    const tid = asg.teacherId?._id || asg.teacherId;
+                    return String(tid) === myId;
+                });
                 document.getElementById('stat-assignments-count').textContent = filtered.length;
 
                 const tbody = document.getElementById('asg-history-body');

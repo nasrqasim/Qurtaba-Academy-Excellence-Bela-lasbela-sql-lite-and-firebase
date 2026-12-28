@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Transaction History — Qurtaba Academy School of Excellence</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#3525cd" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+  <link rel="stylesheet" href="shared.css" />
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div id="sidebar-overlay" class="sidebar-overlay" onclick="toggleMobileSidebar()"></div>
+  <aside id="sidebar" class="sidebar"></aside>
+  <div class="main-wrapper">
+    <header id="topbar" class="topbar"></header>
+    <main class="p-4 sm:p-6 lg:p-8 space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Fee & Financial Transaction History</h1>
+          <p class="text-sm text-slate-500">Complete verified ledger of fee receipts and school expenses</p>
+        </div>
+        <div class="flex gap-2">
+          <input id="tx-search" type="text" placeholder="Search receipt or title..." class="rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+          <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">Print Ledger</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4">
+          <p class="text-xs text-emerald-600 font-semibold uppercase">Total Income</p>
+          <p id="tx-income" class="text-2xl font-bold text-emerald-600 mt-1">Rs. 0</p>
+        </div>
+        <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4">
+          <p class="text-xs text-rose-600 font-semibold uppercase">Total Expenses</p>
+          <p id="tx-expense" class="text-2xl font-bold text-rose-600 mt-1">Rs. 0</p>
+        </div>
+        <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4">
+          <p class="text-xs text-indigo-600 font-semibold uppercase">Net Balance</p>
+          <p id="tx-net" class="text-2xl font-bold text-indigo-600 mt-1">Rs. 0</p>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 dark:bg-slate-900/50 text-xs uppercase text-slate-500">
+              <tr>
+                <th class="px-4 py-3">Reference</th>
+                <th class="px-4 py-3">Description</th>
+                <th class="px-4 py-3">Date</th>
+                <th class="px-4 py-3">Type</th>
+                <th class="px-4 py-3 text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="tx-tbody" class="divide-y divide-slate-100 dark:divide-slate-700">
+              <tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Loading transactions...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    window.onPageLoad(async () => {
+      const res = await fetch('/api/transactions?limit=250');
+      const items = await res.json();
+      const list = Array.isArray(items) ? items : [];
+
+      let income = 0, expense = 0;
+      list.forEach(t => {
+        if (t.type === 'Income') income += Number(t.amount) || 0;
+        else expense += Number(t.amount) || 0;
+      });
+
+      document.getElementById('tx-income').textContent = window.formatRs(income);
+      document.getElementById('tx-expense').textContent = window.formatRs(expense);
+      document.getElementById('tx-net').textContent = window.formatRs(income - expense);
+
+      const tbody = document.getElementById('tx-tbody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">No financial transactions recorded yet.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map(t => {
+        const isInc = t.type === 'Income';
+        return `<tr>
+          <td class="px-4 py-3 font-mono text-xs">${t.ref || '-'}</td>
+          <td class="px-4 py-3 font-medium">${t.title || '-'}</td>
+          <td class="px-4 py-3">${t.date ? new Date(t.date).toLocaleDateString() : '-'}</td>
+          <td class="px-4 py-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${isInc ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${t.type}</span></td>
+          <td class="px-4 py-3 text-right font-semibold ${isInc ? 'text-emerald-600' : 'text-rose-600'}">${isInc ? '+' : '-'} ${window.formatRs(t.amount)}</td>
+        </tr>`;
+      }).join('');
+
+      window.setupTableSearch(document.getElementById('tx-search'), tbody);
+    });
+  </script>
+</body>
+</html>
